@@ -55,18 +55,23 @@ const ProviderFormModal: React.FC<ProviderFormModalProps> = ({ isOpen, onClose, 
   const isPending = createMutation.isPending || updateMutation.isPending;
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
-      <div className="bg-white dark:bg-[#0B0F1A] w-full max-w-2xl rounded-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in duration-200">
-        <div className="px-6 py-4 border-b border-slate-100 dark:border-white/5 flex items-center justify-between">
-          <h3 className="text-lg font-bold text-slate-800 dark:text-white">
+    <div className="fixed inset-0 z-[100] flex items-end justify-center bg-slate-900/60 p-0 backdrop-blur-sm sm:items-center sm:p-4">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="provider-modal-title"
+        className="flex max-h-[100dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl animate-in fade-in zoom-in duration-200 dark:bg-[#0B0F1A] sm:max-h-[calc(100dvh-2rem)] sm:rounded-2xl"
+      >
+        <div className="flex shrink-0 items-center justify-between border-b border-slate-100 px-4 py-3 dark:border-white/5 sm:px-6 sm:py-4">
+          <h3 id="provider-modal-title" className="text-lg font-bold text-slate-800 dark:text-white">
             {provider ? 'Editar Proveedor' : 'Nuevo Proveedor'}
           </h3>
-          <button onClick={onClose} className="p-2 hover:bg-slate-100 dark:hover:bg-white/5 rounded-full transition-colors">
+          <button type="button" onClick={onClose} aria-label="Cerrar formulario" className="flex h-11 w-11 items-center justify-center rounded-full transition-colors hover:bg-slate-100 dark:hover:bg-white/5">
             <X className="w-5 h-5 text-slate-400" />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit(onSubmit)} className="p-6 space-y-4">
+        <form onSubmit={handleSubmit(onSubmit)} className="min-h-0 space-y-4 overflow-y-auto overscroll-contain p-4 sm:p-6">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-1">
               <label className="text-xs font-bold text-slate-500 dark:text-gray-400 uppercase">Nombre Comercial</label>
@@ -155,18 +160,18 @@ const ProviderFormModal: React.FC<ProviderFormModalProps> = ({ isOpen, onClose, 
             </label>
           </div>
 
-          <div className="pt-4 border-t border-slate-100 dark:border-white/5 flex items-center justify-end gap-3">
+          <div className="sticky bottom-0 -mx-4 flex flex-col-reverse gap-2 border-t border-slate-100 bg-white/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur dark:border-white/5 dark:bg-[#0B0F1A]/95 sm:-mx-6 sm:flex-row sm:justify-end sm:gap-3 sm:px-6 sm:pb-3">
             <button 
               type="button"
               onClick={onClose}
-              className="px-6 py-2.5 rounded-xl text-sm font-bold text-slate-500 hover:bg-slate-50 dark:hover:bg-white/5 transition-all"
+              className="flex min-h-11 w-full items-center justify-center rounded-xl px-6 text-sm font-bold text-slate-500 transition-all hover:bg-slate-50 dark:hover:bg-white/5 sm:w-auto"
             >
               Cancelar
             </button>
             <button 
               type="submit"
               disabled={isPending}
-              className="flex items-center gap-2 px-8 py-2.5 bg-brand-primary text-white rounded-xl text-sm font-bold hover:opacity-90 transition-all shadow-lg shadow-brand-primary/20 disabled:opacity-50"
+              className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-brand-primary px-8 text-sm font-bold text-white shadow-lg shadow-brand-primary/20 transition-all hover:opacity-90 disabled:opacity-50 sm:w-auto"
             >
               {isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
               {provider ? 'Actualizar' : 'Crear'} Proveedor

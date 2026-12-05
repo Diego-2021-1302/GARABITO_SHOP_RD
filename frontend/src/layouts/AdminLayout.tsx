@@ -8,8 +8,8 @@ import {
   Settings, 
   Menu, 
   X, 
-  Bell,
   LogOut,
+  MoreHorizontal,
   Tag,
   Truck,
   Boxes,
@@ -27,7 +27,8 @@ import { motion, AnimatePresence } from 'framer-motion';
 import ThemeToggle from '../components/common/ThemeToggle';
 
 const AdminLayout: React.FC = () => {
-  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+  const [isMobile, setIsMobile] = useState(() => window.innerWidth < 1024);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(() => window.innerWidth >= 1024);
   const { logout, user } = useAuthStore();
   const { data: settings } = useSettings();
   const location = useLocation();
@@ -39,6 +40,21 @@ const AdminLayout: React.FC = () => {
   };
 
   const storeName = settings?.general.storeName || 'Garabito Shop';
+
+  useEffect(() => {
+    const handleResize = () => {
+      const mobile = window.innerWidth < 1024;
+      setIsMobile(mobile);
+      setIsSidebarOpen(!mobile);
+    };
+
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
+  useEffect(() => {
+    if (isMobile) setIsSidebarOpen(false);
+  }, [location.pathname, isMobile]);
 
   const hasPermission = (permissionId: string) => {
     if (!user) return false;
@@ -79,6 +95,13 @@ const AdminLayout: React.FC = () => {
     }
   ].filter(group => group.items.length > 0);
 
+  const quickNavOrder = ['Dashboard', 'Pedidos', 'Productos', 'Inventario'];
+  const quickNavItems = menuGroups
+    .flatMap(group => group.items)
+    .filter(item => quickNavOrder.includes(item.name))
+    .sort((a, b) => quickNavOrder.indexOf(a.name) - quickNavOrder.indexOf(b.name))
+    .slice(0, 3);
+
   // Redirección automática a la primera función habilitada si no tiene permiso de Dashboard
   useEffect(() => {
     if (location.pathname === '/admin' && !hasPermission('dashboard')) {
@@ -110,11 +133,36 @@ const AdminLayout: React.FC = () => {
 
   return (
     <div className="flex h-screen bg-light-bg dark:bg-dark-bg overflow-hidden font-poppins transition-colors duration-500">
-      {/* Sidebar - Glassmorphism */}
+      <AnimatePresence>
+        {isMobile && isSidebarOpen && (
+          <motion.button
+            type="button"
+            aria-label="Cerrar menú de administración"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.16, ease: 'easeOut' }}
+            onClick={() => setIsSidebarOpen(false)}
+            className="fixed inset-0 z-[60] bg-slate-950/50"
+          />
+        )}
+      </AnimatePresence>
+
       <motion.aside 
         initial={false}
-        animate={{ width: isSidebarOpen ? 280 : 0 }}
-        className="relative z-50 glass-effect border-r flex flex-col h-full overflow-hidden"
+        animate={{
+          width: isMobile ? 280 : isSidebarOpen ? 280 : 0,
+          x: isMobile && !isSidebarOpen ? -280 : 0,
+        }}
+        transition={{
+          width: { type: 'tween', duration: isMobile ? 0.22 : 0.18, ease: 'easeOut' },
+          x: { type: 'tween', duration: 0.22, ease: 'easeOut' },
+        }}
+        className={`glass-effect transition-none flex h-full flex-col overflow-hidden border-r ${
+          isMobile
+            ? 'fixed inset-y-0 left-0 z-[70] w-[280px] pb-[calc(4.5rem+env(safe-area-inset-bottom))]'
+            : 'relative z-50'
+        }`}
       >
         <div className="p-6 flex items-center justify-between shrink-0 border-b border-light-border dark:border-white/5 h-20">
           <Link to="/admin">
@@ -126,32 +174,41 @@ const AdminLayout: React.FC = () => {
         </div>
 
         <nav className="flex-1 px-4 py-6 overflow-y-auto custom-scrollbar space-y-8">
-          {menuGroups.map((group) => (
-            <div key={group.title}>
-              <h3 className="px-4 text-[9px] font-black text-slate-400 uppercase tracking-[0.3em] mb-4">
-                {group.title}
-              </h3>
-              <div className="space-y-1">
-                {group.items.map((item) => {
-                  const isActive = location.pathname === item.path || (item.path !== '/admin' && location.pathname.startsWith(item.path));
-                  return (
-                    <Link
-                      key={item.path}
-                      to={item.path}
-                      className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-all group ${
-                        isActive
-                          ? 'bg-brand-primary text-white shadow-lg shadow-brand-primary/20'
-                          : 'text-slate-500 hover:bg-light-surface dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white'
-                      }`}
-                    >
-                      <div className="shrink-0">{item.icon}</div>
-                      <span className="text-xs font-bold tracking-wide">{item.name}</span>
-                    </Link>
-                  );
-                })}
+          {menuGroups.map((group) => {
+            const visibleItems = isMobile
+              ? group.items.filter(item => !quickNavItems.some(quickItem => quickItem.path === item.path))
+              : group.items;
+
+            if (visibleItems.length === 0) return null;
+
+            return (
+              <div key={group.title}>
+                <h3 className="mb-4 px-4 text-[9px] font-black uppercase tracking-[0.3em] text-slate-400">
+                  {group.title}
+                </h3>
+                <div className="space-y-1">
+                  {visibleItems.map((item) => {
+                    const isActive = location.pathname === item.path || (item.path !== '/admin' && location.pathname.startsWith(item.path));
+                    return (
+                      <Link
+                        key={item.path}
+                        to={item.path}
+                        onClick={() => isMobile && setIsSidebarOpen(false)}
+                        className={`group flex items-center gap-3 rounded-xl px-4 py-3 transition-all ${
+                          isActive
+                            ? 'bg-brand-primary text-white shadow-lg shadow-brand-primary/20'
+                            : 'text-slate-500 hover:bg-light-surface dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white'
+                        }`}
+                      >
+                        <div className="shrink-0">{item.icon}</div>
+                        <span className="text-xs font-bold tracking-wide">{item.name}</span>
+                      </Link>
+                    );
+                  })}
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </nav>
 
         <div className="p-4 border-t border-light-border dark:border-white/5">
@@ -167,38 +224,39 @@ const AdminLayout: React.FC = () => {
 
       {/* Main Content */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden relative">
-        <header className="h-20 glass-effect border-b flex items-center justify-between px-8 shrink-0 z-40">
+        <header className="glass-effect z-40 flex h-16 shrink-0 items-center justify-between border-b px-4 sm:h-20 sm:px-6 lg:px-8">
           <div className="flex items-center gap-6">
             <button 
-              className="p-2.5 bg-light-surface dark:bg-white/5 rounded-xl text-slate-500 hover:text-brand-primary transition-all"
+              aria-label={isSidebarOpen ? 'Contraer menú' : 'Expandir menú'}
+              className="hidden rounded-xl bg-light-surface p-2.5 text-slate-500 transition-all hover:text-brand-primary dark:bg-white/5 lg:block"
               onClick={() => setIsSidebarOpen(!isSidebarOpen)}
             >
               <Menu className="w-5 h-5" />
             </button>
             
             <AnimatePresence mode="wait">
-              {!isSidebarOpen && (
+              {!isSidebarOpen && !isMobile && (
                 <motion.div
                   initial={{ opacity: 0, x: -10 }}
                   animate={{ opacity: 1, x: 0 }}
                   exit={{ opacity: 0, x: -10 }}
+                  transition={{ duration: 0.16, ease: 'easeOut' }}
                 >
                   <BrandLogo size="large" />
                 </motion.div>
               )}
             </AnimatePresence>
+            <h1 className="truncate text-sm font-bold text-light-text dark:text-dark-text lg:hidden">
+              {currentPage}
+            </h1>
           </div>
 
           <div className="flex items-center gap-4">
             <ThemeToggle />
-            <button className="relative p-2.5 bg-light-surface dark:bg-white/5 rounded-xl text-slate-500 hover:text-brand-primary transition-all">
-              <Bell className="w-5 h-5" />
-              <span className="absolute top-3 right-3 w-2 h-2 bg-brand-primary rounded-full ring-2 ring-light-bg dark:ring-dark-bg" />
-            </button>
           </div>
         </header>
 
-        <main className="flex-1 overflow-y-auto p-8 custom-scrollbar">
+        <main className="flex-1 overflow-y-auto p-4 pb-24 custom-scrollbar sm:p-6 lg:p-8 lg:pb-8">
           <AnimatePresence mode="wait">
              <motion.div
                key={location.pathname}
@@ -212,6 +270,35 @@ const AdminLayout: React.FC = () => {
           </AnimatePresence>
         </main>
       </div>
+
+      <nav className="fixed inset-x-0 bottom-0 z-[80] border-t border-light-border bg-light-surface/95 px-3 pt-2 backdrop-blur-xl dark:border-white/10 dark:bg-dark-bg/95 lg:hidden [padding-bottom:calc(0.5rem+env(safe-area-inset-bottom))]">
+        <div className="mx-auto flex max-w-lg items-center justify-around">
+          {quickNavItems.map((item) => {
+            const active = location.pathname === item.path || location.pathname.startsWith(`${item.path}/`);
+            return (
+              <Link
+                key={item.path}
+                to={item.path}
+                className={`flex min-w-[64px] flex-col items-center gap-1 py-1 text-[10px] ${
+                  active ? 'font-semibold text-brand-primary' : 'font-medium text-slate-500 dark:text-slate-400'
+                }`}
+              >
+                <span className="relative">{item.icon}</span>
+                {item.name}
+              </Link>
+            );
+          })}
+          <button
+            type="button"
+            aria-label="Abrir más opciones de administración"
+            onClick={() => setIsSidebarOpen(true)}
+            className="flex min-w-[64px] flex-col items-center gap-1 py-1 text-[10px] font-medium text-slate-500 dark:text-slate-400"
+          >
+            <MoreHorizontal size={20} />
+            Más
+          </button>
+        </div>
+      </nav>
     </div>
   );
 };

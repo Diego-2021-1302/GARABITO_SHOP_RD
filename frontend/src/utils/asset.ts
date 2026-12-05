@@ -28,7 +28,8 @@ export const getAssetUrl = (path: any): string => {
                          cleanPath.includes('categories/');
 
   if (isBackendAsset) {
-    const backendBase = import.meta.env.VITE_API_URL?.replace('/api', '') || '';
+    const persistedBase = localStorage.getItem('garabito_api_base_url') || '';
+    const backendBase = persistedBase || import.meta.env.VITE_API_URL?.replace('/api', '') || '';
     let storagePath = cleanPath;
 
     if (cleanPath.includes('/storage/')) {

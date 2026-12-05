@@ -13,25 +13,20 @@ if (!Array.prototype.at) {
 
 import { HelmetProvider } from 'react-helmet-async'
 import { registerSW } from 'virtual:pwa-register'
+import './utils/pwaInstall'
 import './index.css'
 import App from './App'
+import { initializeApiConfig } from './config/apiConfig'
 
 // Register Service Worker for PWA
-const updateSW = registerSW({
-  onNeedRefresh() {
-    if (confirm('Nueva versión disponible. ¿Deseas actualizar?')) {
-      updateSW(true);
-    }
-  },
-  onOfflineReady() {
-    console.log('Aplicación lista para trabajar offline');
-  },
-})
+registerSW({ immediate: true })
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <HelmetProvider>
-      <App />
-    </HelmetProvider>
-  </StrictMode>,
-)
+void initializeApiConfig().finally(() => {
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <HelmetProvider>
+        <App />
+      </HelmetProvider>
+    </StrictMode>,
+  )
+})

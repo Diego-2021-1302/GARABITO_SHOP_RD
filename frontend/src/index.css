@@ -25,6 +25,24 @@
   .dark h1, .dark h2, .dark h3, .dark h4, .dark h5, .dark h6 {
     @apply text-white;
   }
+
+  select {
+    color-scheme: light;
+  }
+
+  .dark select {
+    color-scheme: dark;
+  }
+
+  select option {
+    background-color: #fff;
+    color: #0f172a;
+  }
+
+  .dark select option {
+    background-color: #0b0f1a;
+    color: #fff;
+  }
 }
 
 @layer components {
@@ -106,5 +124,166 @@
 @keyframes shimmer-anim {
   100% {
     transform: translateX(100%);
+  }
+}
+
+.animated-network-background {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0.48;
+  mask-image: radial-gradient(ellipse 62% 55% at center, transparent 18%, rgba(0, 0, 0, 0.28) 62%, #000 100%);
+  -webkit-mask-image: radial-gradient(ellipse 62% 55% at center, transparent 18%, rgba(0, 0, 0, 0.28) 62%, #000 100%);
+}
+
+.dark .animated-network-background {
+  opacity: 0.58;
+}
+
+.animated-network-background canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.login-page.login-page {
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  padding-top: max(0.75rem, env(safe-area-inset-top));
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
+
+.login-panel {
+  max-height: 100%;
+}
+
+.login-page .login-card {
+  padding: clamp(1rem, 3.5vh, 2rem) clamp(1.125rem, 4vw, 2.5rem);
+  border-color: rgba(226, 242, 255, 0.2);
+  background: linear-gradient(
+    145deg,
+    rgba(25, 41, 67, 0.42),
+    rgba(6, 13, 28, 0.54) 52%,
+    rgba(13, 31, 53, 0.4)
+  );
+  box-shadow:
+    0 32px 80px -24px rgba(0, 0, 0, 0.78),
+    0 24px 55px -30px rgba(34, 211, 238, 0.62),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 0 0 1px rgba(255, 255, 255, 0.035);
+  -webkit-backdrop-filter: blur(26px) saturate(155%);
+  backdrop-filter: blur(26px) saturate(155%);
+}
+
+.login-page .login-header {
+  margin-bottom: clamp(1rem, 3vh, 2rem);
+}
+
+.login-page .login-logo {
+  width: clamp(3.25rem, 8vw, 4.25rem);
+  height: clamp(3.25rem, 8vw, 4.25rem);
+  margin-bottom: 0.75rem;
+}
+
+.login-page .login-form > :not([hidden]) ~ :not([hidden]) {
+  margin-top: clamp(0.75rem, 1.8vh, 1.25rem);
+}
+
+.login-page .login-control {
+  height: 2.875rem;
+}
+
+.login-page .login-footer {
+  margin-top: clamp(1rem, 2.2vh, 1.75rem);
+  padding-top: clamp(0.75rem, 1.6vh, 1.25rem);
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .login-page .login-card {
+    background: rgba(8, 16, 32, 0.88);
+  }
+}
+
+@media (max-width: 639px) {
+  .login-page.login-page {
+    padding-right: max(0.75rem, env(safe-area-inset-right));
+    padding-left: max(0.75rem, env(safe-area-inset-left));
+  }
+
+  .login-page .login-card {
+    padding: 1rem;
+    border-radius: 1.5rem;
+  }
+
+  .login-page .login-header {
+    margin-bottom: 1rem;
+  }
+
+  .login-page .login-logo {
+    width: 3.25rem;
+    height: 3.25rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .login-page .login-brand {
+    margin-bottom: 0.25rem;
+    font-size: 0.58rem;
+  }
+
+  .login-page h1 {
+    font-size: 1.375rem;
+    line-height: 1.2;
+  }
+
+  .login-page .login-description {
+    margin-top: 0.25rem;
+    font-size: 0.75rem;
+  }
+
+  .login-page .login-form > :not([hidden]) ~ :not([hidden]) {
+    margin-top: 0.75rem;
+  }
+
+  .login-page .login-control {
+    height: 2.75rem;
+  }
+
+  .login-page .login-footer {
+    margin-top: 1rem;
+    padding-top: 0.75rem;
+  }
+}
+
+@media (max-height: 700px) {
+  .login-page .login-card {
+    padding-top: 0.65rem;
+    padding-bottom: 0.65rem;
+  }
+
+  .login-page .login-header {
+    margin-bottom: 0.55rem;
+  }
+
+  .login-page .login-logo {
+    width: 2.75rem;
+    height: 2.75rem;
+    margin-bottom: 0.35rem;
+  }
+
+  .login-page .login-brand,
+  .login-page .login-description {
+    display: none;
+  }
+
+  .login-page .login-form > :not([hidden]) ~ :not([hidden]) {
+    margin-top: 0.55rem;
+  }
+
+  .login-page .login-footer {
+    margin-top: 0.6rem;
+    padding-top: 0.55rem;
   }
 }

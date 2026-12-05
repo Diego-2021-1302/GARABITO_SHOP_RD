@@ -2,6 +2,7 @@ import React, { useState, useCallback, useRef, useEffect } from 'react';
 import { GoogleMap, useJsApiLoader, Autocomplete, Circle, Marker } from '@react-google-maps/api';
 import { MapPin, Search, Loader2, Navigation, Map as MapIcon } from 'lucide-react';
 import { useThemeStore } from '../../store/useThemeStore';
+import { useNotificationStore } from '../../store/useNotificationStore';
 
 interface LocationInfo {
   lat: number;
@@ -26,8 +27,23 @@ const mapStyles = [
   { "featureType": "road", "elementType": "geometry", "stylers": [{ "color": "#1e293b" }] }
 ];
 
+const mapContainerStyle = { width: '100%', height: '100%' };
+
+const requestCurrentPosition = (options: PositionOptions) => new Promise<GeolocationPosition>((resolve, reject) => {
+  navigator.geolocation.getCurrentPosition(resolve, reject, options);
+});
+
+const getGeolocationErrorCode = (error: unknown): number | undefined => {
+  if (typeof error === 'object' && error !== null && 'code' in error && typeof error.code === 'number') {
+    return error.code;
+  }
+
+  return undefined;
+};
+
 const MapPickerInline: React.FC<MapPickerProps> = ({ value, onChange, onResolving }) => {
   const { darkMode } = useThemeStore();
+  const addNotification = useNotificationStore(state => state.addNotification);
   const { isLoaded, loadError } = useJsApiLoader({
     id: 'google-map-script',
     googleMapsApiKey: import.meta.env.VITE_GOOGLE_MAPS_API_KEY || '',
@@ -147,22 +163,57 @@ const MapPickerInline: React.FC<MapPickerProps> = ({ value, onChange, onResolvin
     }
   };
 
-  const centerOnUser = () => {
-    if (!navigator.geolocation) return;
+  const centerOnUser = async () => {
+    if (!window.isSecureContext) {
+      addNotification('warning', 'Para usar tu ubicación actual, abre la tienda con HTTPS y permite el acceso a la ubicación.');
+      return;
+    }
+
+    if (!navigator.geolocation) {
+      addNotification('error', 'Este navegador no permite acceder a la ubicación del dispositivo.');
+      return;
+    }
+
     setIsLocating(true);
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        const loc = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-        setUserPos(loc);
-        setAccuracy(pos.coords.accuracy);
-        updateDetails(loc.lat, loc.lng);
-        mapRef.current?.panTo(loc);
-        mapRef.current?.setZoom(18);
-        setIsLocating(false);
-      },
-      () => setIsLocating(false),
-      { enableHighAccuracy: true, timeout: 10000 }
-    );
+    try {
+      let position: GeolocationPosition;
+
+      try {
+        position = await requestCurrentPosition({
+          enableHighAccuracy: true,
+          timeout: 10000,
+          maximumAge: 0,
+        });
+      } catch (error) {
+        const code = getGeolocationErrorCode(error);
+        if (code !== 2 && code !== 3) throw error;
+
+        position = await requestCurrentPosition({
+          enableHighAccuracy: false,
+          timeout: 10000,
+          maximumAge: 60000,
+        });
+      }
+
+      const loc = { lat: position.coords.latitude, lng: position.coords.longitude };
+      setUserPos(loc);
+      setAccuracy(position.coords.accuracy);
+      updateDetails(loc.lat, loc.lng);
+      mapRef.current?.panTo(loc);
+      mapRef.current?.setZoom(18);
+    } catch (error) {
+      const code = getGeolocationErrorCode(error);
+      const message = code === 1
+        ? 'Permite el acceso a la ubicación en tu navegador y vuelve a intentarlo.'
+        : code === 2
+          ? 'No se pudo determinar tu ubicación. Activa el GPS o la ubicación del dispositivo.'
+          : code === 3
+            ? 'La ubicación tardó demasiado. Comprueba tu conexión e inténtalo de nuevo.'
+            : 'No se pudo obtener la ubicación del dispositivo.';
+      addNotification('error', message);
+    } finally {
+      setIsLocating(false);
+    }
   };
 
   if (loadError) return <div className="h-full bg-slate-100 dark:bg-slate-900 flex items-center justify-center text-light-text dark:text-white font-black uppercase tracking-widest p-10 text-center transition-colors duration-500">Error al cargar el mapa. Verifica tu conexión.</div>;
@@ -171,7 +222,7 @@ const MapPickerInline: React.FC<MapPickerProps> = ({ value, onChange, onResolvin
   return (
     <div className="relative w-full h-full bg-light-bg dark:bg-dark-bg overflow-hidden transition-colors duration-500">
       <GoogleMap
-        mapContainerStyle={{ width: '100%', height: '100%' }}
+        mapContainerStyle={mapContainerStyle}
         center={{ lat: value.lat, lng: value.lng }}
         zoom={16}
         onLoad={m => { mapRef.current = m; }}
@@ -241,8 +292,13 @@ const MapPickerInline: React.FC<MapPickerProps> = ({ value, onChange, onResolvin
           </Autocomplete>
         </div>
         <button
+          type="button"
+          aria-label={isLocating ? 'Buscando ubicación actual' : 'Usar mi ubicación actual'}
+          title="Usar mi ubicación actual"
           onClick={centerOnUser}
-          className="pointer-events-auto w-[48px] h-[48px] bg-brand-primary text-white rounded-2xl flex items-center justify-center shadow-2xl active:scale-95 transition-all shrink-0"
+          disabled={isLocating}
+          aria-busy={isLocating}
+          className="pointer-events-auto flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-brand-primary text-white shadow-2xl transition-transform active:scale-95 disabled:cursor-wait disabled:opacity-70"
         >
           {isLocating ? <Loader2 className="animate-spin w-5 h-5" /> : <Navigation className="w-5 h-5 fill-current" />}
         </button>

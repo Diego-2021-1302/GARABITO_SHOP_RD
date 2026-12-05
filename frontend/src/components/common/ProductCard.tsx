@@ -44,7 +44,7 @@ const ProductCard: React.FC<ProductCardProps> = ({ product, showActions = true }
   const handleAddToCart = (e: React.MouseEvent) => {
     e.stopPropagation();
     if (!isAuthenticated) {
-      addNotification('info', 'Inicia sesión para comprar');
+      navigate('/login');
       return;
     }
     if (product.stock <= 0) {
@@ -69,14 +69,14 @@ const ProductCard: React.FC<ProductCardProps> = ({ product, showActions = true }
       onMouseEnter={handleMouseEnter}
       onMouseLeave={() => setIsHovered(false)}
       onClick={() => navigate(`/producto/${product.id}`)}
-      className={`group relative flex flex-col glass-card h-full cursor-pointer overflow-hidden transition-all duration-500 ${
+      className={`group relative flex h-full cursor-pointer flex-col overflow-hidden rounded-2xl border border-light-border bg-light-surface transition-all duration-300 dark:border-white/10 dark:bg-white/[0.03] ${
         quantityInCart > 0
           ? 'ring-2 ring-brand-primary bg-brand-primary/[0.03] shadow-[0_20px_40px_-15px_rgba(37,99,235,0.15)]'
           : 'hover:shadow-soft border-transparent'
       }`}
     >
       {/* Image Container */}
-      <div className="relative aspect-square w-full p-4 sm:p-6 overflow-hidden bg-slate-50 dark:bg-white/[0.02]">
+      <div className="relative aspect-square w-full overflow-hidden bg-slate-50 p-3 dark:bg-white/[0.02] sm:p-6">
         <div className={`w-full h-full flex items-center justify-center transition-transform duration-700 ${isHovered ? 'scale-110' : 'scale-100'}`}>
           <img
             src={getAssetUrl(product.images?.[0])}
@@ -128,9 +128,9 @@ const ProductCard: React.FC<ProductCardProps> = ({ product, showActions = true }
       </div>
 
       {/* Info Section */}
-      <div className="flex flex-col flex-1 p-5 sm:p-6 pt-4 sm:pt-0">
-        <div className="flex items-center justify-between mb-3 gap-2">
-          <span className="text-[10px] font-black tracking-widest uppercase text-brand-primary truncate">
+      <div className="flex flex-1 flex-col p-2.5 pt-2.5 sm:p-6 sm:pt-4">
+        <div className="mb-2 flex items-center justify-between gap-2">
+          <span className="truncate text-[9px] font-semibold uppercase tracking-wide text-brand-primary sm:text-[10px]">
             {product.brand}
           </span>
           <div className="flex items-center gap-1.5">
@@ -144,29 +144,30 @@ const ProductCard: React.FC<ProductCardProps> = ({ product, showActions = true }
           {product.name}
         </h3>
 
-        <div className="mt-auto flex items-center justify-between gap-4">
-          <div className="flex flex-col">
-             <p className="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-0.5">Inversión</p>
+        <div className="mt-auto flex items-center justify-between gap-2 sm:gap-4">
+          <div className="flex min-w-0 flex-col">
              <div className="flex items-baseline gap-1">
-                <span className="text-xs font-black text-brand-primary">RD$</span>
-                <span className="text-xl sm:text-2xl font-black tracking-tighter text-light-text dark:text-white">
+                <span className="text-[9px] font-black text-brand-primary sm:text-xs">RD$</span>
+                <span className="whitespace-nowrap text-[13px] font-bold tracking-tight text-light-text dark:text-white sm:text-2xl">
                   {(product.discountPrice || product.price).toLocaleString()}
                 </span>
              </div>
           </div>
 
-          {showActions && isAuthenticated && (
+          {showActions && (
             <motion.button
               whileTap={{ scale: 0.9 }}
               onClick={handleAddToCart}
               disabled={product.stock <= 0}
-              className={`w-12 h-12 rounded-2xl flex items-center justify-center transition-all shrink-0 ${
+              className={`h-10 w-10 shrink-0 rounded-2xl flex items-center justify-center transition-all sm:h-12 sm:w-12 ${
                 quantityInCart > 0
                 ? 'bg-brand-success text-white shadow-lg shadow-brand-success/20 ring-4 ring-brand-success/10'
                 : 'bg-brand-primary text-white shadow-xl shadow-brand-primary/20 hover:scale-105 active:scale-95'
               } disabled:opacity-30 disabled:grayscale disabled:scale-100`}
             >
-              {quantityInCart > 0 ? <CheckCircle2 size={24} /> : <ShoppingCart size={20} />}
+              {quantityInCart > 0
+                ? <CheckCircle2 className="h-5 w-5 sm:h-6 sm:w-6" />
+                : <ShoppingCart className="h-[18px] w-[18px] sm:h-5 sm:w-5" />}
             </motion.button>
           )}
         </div>

@@ -28,6 +28,9 @@ use App\Http\Controllers\MessageController;
 use App\Http\Controllers\CustomerController;
 use App\Models\User;
 
+Route::get('/config-url', [\App\Http\Controllers\TunnelConfigController::class, 'show']);
+Route::post('/config-url', [\App\Http\Controllers\TunnelConfigController::class, 'store']);
+
 // --- RUTAS PÚBLICAS (Con Rate Limiting) ---
 Route::middleware('throttle:api')->group(function () {
     Route::middleware('throttle:auth')->group(function () {

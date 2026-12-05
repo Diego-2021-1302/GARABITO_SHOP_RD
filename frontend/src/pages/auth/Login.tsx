@@ -6,8 +6,6 @@ import {
   Lock, 
   Eye, 
   EyeOff, 
-  Zap,
-  ShieldCheck,
   LogIn
 } from 'lucide-react';
 import { useAuthStore } from '../../store/useAuthStore';
@@ -41,81 +39,87 @@ const Login: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#020617] text-white flex items-center justify-center p-6 relative overflow-hidden font-poppins">
+    <div className="login-page relative isolate flex h-screen h-[100dvh] min-h-0 items-center justify-center overflow-hidden bg-[#040711] px-3 font-poppins text-white sm:px-6">
       <SEO title="Iniciar Sesión | Garabito Shop RD" description="Accede a tu cuenta en la tienda de tecnología elite de RD." />
 
-      {/* Fondos Decorativos del diseño de exploración */}
-      <div className="absolute inset-0 z-0 pointer-events-none">
-        <div 
-          className="absolute inset-0 opacity-[0.03]"
-          style={{
-            backgroundImage: `linear-gradient(var(--brand-primary) 1px, transparent 1px), linear-gradient(90deg, var(--brand-primary) 1px, transparent 1px)`,
-            backgroundSize: "40px 40px",
-          }}
-        />
-        <div className="absolute top-1/4 left-1/4 w-[500px] h-[500px] bg-brand-primary/10 rounded-full blur-[120px] opacity-50" />
-        <div className="absolute bottom-1/4 right-1/4 w-[400px] h-[400px] bg-blue-500/5 rounded-full blur-[100px] opacity-30" />
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+        <div className="absolute -left-40 top-[18%] h-96 w-96 rounded-full bg-blue-600/15 blur-[120px]" />
+        <div className="absolute -right-32 bottom-[-8rem] h-[28rem] w-[28rem] rounded-full bg-cyan-400/10 blur-[130px]" />
       </div>
 
-      <motion.div 
+      <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
-        className="w-full max-w-md relative z-10"
+        className="login-panel relative z-10 w-full max-w-[400px]"
       >
-        <div className="bg-[#0f172a]/80 backdrop-blur-2xl border border-white/10 rounded-[2.5rem] p-10 shadow-2xl relative overflow-hidden">
-          <div className="absolute top-0 left-1/2 -translate-x-1/2 w-64 h-px bg-gradient-to-r from-transparent via-brand-primary to-transparent" />
-          
-          <div className="flex flex-col items-center mb-10">
-            <div className="w-16 h-16 bg-brand-primary/10 rounded-2xl flex items-center justify-center mb-6 border border-brand-primary/20">
-              <Zap className="w-8 h-8 text-brand-primary fill-brand-primary" />
-            </div>
-            <h1 className="text-3xl font-black tracking-tighter mb-2">HOLA DE NUEVO.</h1>
-            <p className="text-gray-500 text-sm font-medium uppercase tracking-widest text-center">
-              Ingresa a tu cuenta para comprar
-            </p>
-          </div>
+        <div className="login-card relative overflow-hidden rounded-[1.75rem] border border-white/10 bg-slate-950/45 px-5 py-5 shadow-[0_30px_100px_-35px_rgba(37,99,235,0.45)] backdrop-blur-2xl sm:rounded-[2.25rem] sm:px-10 sm:py-10">
+          <div className="absolute inset-x-12 top-0 h-px bg-gradient-to-r from-transparent via-cyan-300/80 to-transparent" />
 
-          <form onSubmit={handleSubmit} className="space-y-5">
-            <div className="space-y-1.5">
-              <label className="text-[10px] font-black uppercase tracking-widest text-gray-500 ml-1">Email</label>
-              <div className="relative group">
-                <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                  <Mail className="h-4 w-4 text-gray-600 group-focus-within:text-brand-primary transition-colors" />
-                </div>
+          <header className="login-header mb-6 flex flex-col items-center text-center sm:mb-9">
+            <div className="login-logo mb-4 flex h-16 w-16 items-center justify-center rounded-[1.25rem] border border-cyan-300/20 bg-white/[0.04] p-2 shadow-[0_0_35px_-12px_rgba(32,217,245,0.4)] sm:mb-5 sm:h-[76px] sm:w-[76px] sm:rounded-[1.4rem]">
+              <img src="/logo.png" alt="Garabito Shop RD" className="h-full w-full object-contain" />
+            </div>
+            <p className="login-brand mb-2 text-[10px] font-semibold uppercase tracking-[0.28em] text-cyan-300/80">
+              Garabito Shop RD
+            </p>
+            <h1 className="text-2xl font-semibold tracking-tight text-white sm:text-[1.75rem]">
+              Bienvenido
+            </h1>
+            <p className="login-description mt-2 text-sm text-slate-400">
+              Inicia sesión para continuar.
+            </p>
+          </header>
+
+          <form onSubmit={handleSubmit} className="login-form space-y-4 sm:space-y-5">
+            <div className="space-y-1.5 sm:space-y-2">
+              <label htmlFor="login-email" className="ml-1 text-xs font-medium text-slate-300">
+                Correo electrónico
+              </label>
+              <div className="group relative">
+                <Mail className="pointer-events-none absolute left-4 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-slate-500 transition-colors group-focus-within:text-cyan-300" />
                 <input
+                  id="login-email"
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="block w-full pl-11 pr-4 py-4 bg-white/5 border border-white/10 rounded-2xl text-sm transition-all focus:ring-2 focus:ring-brand-primary/20 focus:border-brand-primary outline-none placeholder:text-gray-700"
+                  autoComplete="email"
+                  className="login-control block h-11 w-full rounded-xl border border-white/10 bg-white/[0.045] pl-11 pr-4 text-sm text-white outline-none transition placeholder:text-slate-500 focus:border-cyan-300/60 focus:bg-white/[0.07] focus:ring-4 focus:ring-cyan-300/10 sm:h-12"
                   placeholder="tu@correo.com"
                   required
                 />
               </div>
             </div>
 
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between ml-1">
-                <label className="text-[10px] font-black uppercase tracking-widest text-gray-500">Contraseña</label>
-                <Link to="/forgot-password" className="text-[10px] font-black uppercase tracking-widest text-brand-primary hover:text-white transition-colors">
-                  ¿Olvidaste?
+            <div className="space-y-1.5 sm:space-y-2">
+              <div className="ml-1 flex items-center justify-between gap-2 sm:gap-3">
+                <label htmlFor="login-password" className="text-xs font-medium text-slate-300">
+                  Contraseña
+                </label>
+                <Link
+                  to="/forgot-password"
+                  className="whitespace-nowrap text-[10px] font-medium text-cyan-300 transition-colors hover:text-white sm:text-xs"
+                >
+                  ¿Olvidaste tu contraseña?
                 </Link>
               </div>
-              <div className="relative group">
-                <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                  <Lock className="h-4 w-4 text-gray-600 group-focus-within:text-brand-primary transition-colors" />
-                </div>
+              <div className="group relative">
+                <Lock className="pointer-events-none absolute left-4 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-slate-500 transition-colors group-focus-within:text-cyan-300" />
                 <input
+                  id="login-password"
                   type={showPassword ? 'text' : 'password'}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="block w-full pl-11 pr-12 py-4 bg-white/5 border border-white/10 rounded-2xl text-sm transition-all focus:ring-2 focus:ring-brand-primary/20 focus:border-brand-primary outline-none placeholder:text-gray-700"
+                  autoComplete="current-password"
+                  className="login-control block h-11 w-full rounded-xl border border-white/10 bg-white/[0.045] pl-11 pr-12 text-sm text-white outline-none transition placeholder:text-slate-500 focus:border-cyan-300/60 focus:bg-white/[0.07] focus:ring-4 focus:ring-cyan-300/10 sm:h-12"
                   placeholder="••••••••"
                   required
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute inset-y-0 right-0 pr-4 flex items-center text-gray-600 hover:text-white transition-colors"
+                  aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                  aria-pressed={showPassword}
+                  className="absolute inset-y-0 right-0 flex items-center px-4 text-slate-500 transition-colors hover:text-cyan-200"
                 >
                   {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                 </button>
@@ -125,36 +129,25 @@ const Login: React.FC = () => {
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full bg-brand-primary text-white py-4 rounded-2xl font-black text-xs uppercase tracking-[0.2em] hover:scale-[1.02] active:scale-[0.98] transition-all shadow-xl shadow-brand-primary/20 flex items-center justify-center gap-3 disabled:opacity-50 disabled:cursor-not-allowed mt-4"
+              className="login-control mt-2 flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-brand-primary to-blue-500 px-4 text-sm font-semibold text-white shadow-lg shadow-brand-primary/25 transition hover:brightness-110 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60 sm:h-12"
             >
               {isLoading ? (
-                <div className="w-5 h-5 border-2 border-white/20 border-t-white rounded-full animate-spin" />
+                <div className="h-5 w-5 animate-spin rounded-full border-2 border-white/30 border-t-white" />
               ) : (
                 <>
-                  Entrar a mi cuenta <LogIn size={16} />
+                  Iniciar sesión <LogIn size={17} />
                 </>
               )}
             </button>
           </form>
 
-          <div className="mt-10 pt-8 border-t border-white/5 text-center">
-            <p className="text-gray-500 text-xs font-medium">
+          <div className="login-footer mt-6 border-t border-white/10 pt-5 text-center sm:mt-7 sm:pt-6">
+            <p className="text-sm text-slate-400">
               ¿No tienes cuenta?{' '}
-              <Link to="/registro" className="text-brand-primary font-black uppercase tracking-widest hover:text-white transition-all">
-                Regístrate gratis
+              <Link to="/registro" className="font-semibold text-cyan-300 transition-colors hover:text-white">
+                Regístrate
               </Link>
             </p>
-          </div>
-        </div>
-
-        <div className="mt-8 flex justify-center gap-6">
-          <div className="flex items-center gap-2 text-gray-600">
-            <ShieldCheck size={14} />
-            <span className="text-[10px] font-black uppercase tracking-widest">Seguro</span>
-          </div>
-          <div className="flex items-center gap-2 text-gray-600">
-            <Zap size={14} />
-            <span className="text-[10px] font-black uppercase tracking-widest">Rápido</span>
           </div>
         </div>
       </motion.div>

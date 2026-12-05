@@ -16,6 +16,8 @@ import { useCartStore } from './store/useCartStore';
 // Public Pages
 const Home = lazy(() => import('./pages/Home'));
 const ProductDetails = lazy(() => import('./pages/ProductDetails'));
+const Login = lazy(() => import('./pages/auth/Login'));
+const Register = lazy(() => import('./pages/auth/Register'));
 const ForgotPassword = lazy(() => import('./pages/auth/ForgotPassword'));
 const ResetPassword = lazy(() => import('./pages/auth/ResetPassword'));
 const VerifyEmail = lazy(() => import('./pages/auth/VerifyEmail'));
@@ -66,7 +68,9 @@ const AdminKardex = lazy(() => import('./pages/admin/Kardex'));
 
 // Components
 import Toast from './components/common/Toast';
+import PWAInstallPrompt from './components/common/PWAInstallPrompt';
 import Analytics from './components/common/Analytics';
+import AnimatedNetworkBackground from './components/common/AnimatedNetworkBackground';
 
 const queryClient = new QueryClient();
 
@@ -76,9 +80,8 @@ const AnimatedRoutes = () => {
   return (
     <AnimatePresence mode="wait">
       <Routes location={location} key={location.pathname}>
-        {/* Auth Routes redirected to Home (where the unified card is) */}
-        <Route path="/login" element={<Navigate to="/" replace />} />
-        <Route path="/registro" element={<Navigate to="/" replace />} />
+        <Route path="/login" element={<Login />} />
+        <Route path="/registro" element={<Register />} />
         
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/password-reset/:token" element={<ResetPassword />} />
@@ -215,7 +218,9 @@ const App: React.FC = () => {
         }>
           <AnimatedRoutes />
         </Suspense>
+        <AnimatedNetworkBackground />
         <Toast />
+        <PWAInstallPrompt />
       </Router>
     </QueryClientProvider>
   );

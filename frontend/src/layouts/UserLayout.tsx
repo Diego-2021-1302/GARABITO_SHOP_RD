@@ -1,38 +1,32 @@
 import React, { useState, useEffect } from 'react';
 import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
 import { 
-  User as UserIcon, 
   ShoppingBag, 
   MapPin, 
   Heart, 
   Settings, 
   LogOut,
-  CreditCard,
-  ChevronRight,
   LayoutDashboard,
   Menu,
   X,
-  Bell,
   Home,
-  ShieldCheck,
-  Search,
-  MessageSquare
+  MessageSquare,
+  UserRound
 } from 'lucide-react';
 import { useAuthStore } from '../store/useAuthStore';
-import { useSettings } from '../hooks/useSettings';
 import { motion, AnimatePresence } from 'framer-motion';
 import ThemeToggle from '../components/common/ThemeToggle';
 
 const UserLayout: React.FC = () => {
-  const [isSidebarOpen, setIsSidebarOpen] = useState(window.innerWidth > 1024);
-  const [isMobile, setIsMobile] = useState(window.innerWidth <= 1024);
-  const { user, logout } = useAuthStore();
+  const [isSidebarOpen, setIsSidebarOpen] = useState(window.innerWidth >= 1024);
+  const [isMobile, setIsMobile] = useState(window.innerWidth < 1024);
+  const logout = useAuthStore((state) => state.logout);
   const location = useLocation();
   const navigate = useNavigate();
 
   useEffect(() => {
     const handleResize = () => {
-      const mobile = window.innerWidth <= 1024;
+      const mobile = window.innerWidth < 1024;
       setIsMobile(mobile);
       if (!mobile) setIsSidebarOpen(true);
       else setIsSidebarOpen(false);
@@ -76,8 +70,11 @@ const UserLayout: React.FC = () => {
     }
   ];
 
-  const currentPage = [...menuGroups[0].items, ...menuGroups[1].items, ...menuGroups[2].items]
-    .find(item => location.pathname === item.path)?.name || 'Cuenta';
+  const currentPage = menuGroups
+    .flatMap(group => group.items)
+    .find(item => location.pathname === item.path || (
+      item.path !== '/' && item.path !== '/cuenta' && location.pathname.startsWith(`${item.path}/`)
+    ))?.name || 'Cuenta';
 
   return (
     <div className="flex h-screen bg-light-bg dark:bg-dark-bg overflow-hidden font-poppins transition-colors duration-500">
@@ -119,71 +116,79 @@ const UserLayout: React.FC = () => {
         </div>
 
         <nav className="flex-1 px-4 py-8 overflow-y-auto custom-scrollbar space-y-8">
-          {menuGroups.map((group) => (
-            <div key={group.title}>
-              <h3 className="px-5 text-[9px] font-black text-slate-400 uppercase tracking-[0.3em] mb-4">
-                {group.title}
-              </h3>
-              <div className="space-y-1">
-                {group.items.map((item) => {
-                  const isActive = location.pathname === item.path;
-                  return (
-                    <Link
-                      key={item.path}
-                      to={item.path}
-                      className={`flex items-center gap-3 px-5 py-3 rounded-xl transition-all relative ${
-                        isActive
-                          ? 'bg-brand-primary text-white shadow-lg shadow-brand-primary/20'
-                          : 'text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-white/5 dark:hover:text-white'
-                      }`}
-                    >
-                      {item.icon}
-                      <span className="text-xs font-bold tracking-wide">{item.name}</span>
-                    </Link>
-                  );
-                })}
+          {menuGroups.map((group) => {
+            const visibleItems = isMobile
+              ? group.items.filter(item => !['Tienda', 'Dashboard', 'Pedidos', 'Favoritos'].includes(item.name))
+              : group.items;
+
+            if (visibleItems.length === 0) return null;
+
+            return (
+              <div key={group.title}>
+                <h3 className="mb-4 px-5 text-[9px] font-black uppercase tracking-[0.3em] text-slate-400">
+                  {group.title}
+                </h3>
+                <div className="space-y-1">
+                  {visibleItems.map((item) => {
+                    const isActive = location.pathname === item.path;
+                    return (
+                      <Link
+                        key={item.path}
+                        to={item.path}
+                        onClick={() => isMobile && setIsSidebarOpen(false)}
+                        className={`relative flex items-center gap-3 rounded-xl px-5 py-3 transition-all ${
+                          isActive
+                            ? 'bg-brand-primary text-white shadow-lg shadow-brand-primary/20'
+                            : 'text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white'
+                        }`}
+                      >
+                        {item.icon}
+                        <span className="text-xs font-bold tracking-wide">{item.name}</span>
+                      </Link>
+                    );
+                  })}
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </nav>
 
-        <div className="p-6 border-t border-light-border dark:border-white/5">
-          <button 
-            onClick={handleLogout}
-            className="flex items-center gap-3 w-full px-5 py-3.5 rounded-xl text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 transition-all font-bold text-xs uppercase tracking-widest"
-          >
-            <LogOut className="w-4 h-4" />
-            <span>Salir</span>
-          </button>
-        </div>
+        {!isMobile && (
+          <div className="border-t border-light-border p-6 dark:border-white/5">
+            <button
+              onClick={handleLogout}
+              className="flex items-center gap-3 w-full px-5 py-3.5 rounded-xl text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 transition-all font-bold text-xs uppercase tracking-widest"
+            >
+              <LogOut className="w-4 h-4" />
+              <span>Cerrar sesión</span>
+            </button>
+          </div>
+        )}
       </motion.aside>
 
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden relative">
 
-        <header className="h-24 glass-effect border-b flex items-center justify-between px-10 shrink-0 z-40">
-          <div className="flex items-center gap-6">
+        <header className="glass-effect z-40 flex h-16 shrink-0 items-center justify-between border-b px-4 sm:h-20 sm:px-6 lg:h-24 lg:px-10">
+          <div className="flex min-w-0 items-center gap-3 sm:gap-6">
             <button 
+              aria-label={isSidebarOpen ? 'Cerrar menú' : 'Abrir menú'}
               className="p-3 bg-light-surface dark:bg-white/5 rounded-2xl text-slate-500 hover:text-brand-primary transition-all"
               onClick={() => setIsSidebarOpen(!isSidebarOpen)}
             >
               <Menu className="w-5 h-5" />
             </button>
-            <h2 className="text-xl font-black text-light-text dark:text-dark-text uppercase tracking-tighter">
+            <h1 className="truncate text-sm font-bold text-light-text dark:text-dark-text sm:text-base lg:text-xl lg:font-black lg:uppercase lg:tracking-tighter">
                {currentPage}
-            </h2>
+            </h1>
           </div>
 
           <div className="flex items-center gap-4">
             <ThemeToggle />
-            <button className="relative p-3 bg-light-surface dark:bg-white/5 rounded-2xl text-slate-500 hover:text-brand-primary transition-all">
-              <Bell className="w-5 h-5" />
-              <span className="absolute top-3 right-3 w-2 h-2 bg-brand-primary rounded-full ring-2 ring-white dark:ring-dark-bg" />
-            </button>
           </div>
         </header>
 
-        <main className="flex-1 overflow-y-auto p-10 custom-scrollbar relative">
+        <main className="relative flex-1 overflow-y-auto p-4 pb-24 custom-scrollbar sm:p-6 lg:p-10 lg:pb-10">
           <AnimatePresence mode="wait">
              <motion.div
                key={location.pathname}
@@ -198,6 +203,47 @@ const UserLayout: React.FC = () => {
           </AnimatePresence>
         </main>
       </div>
+
+      <nav className="fixed inset-x-0 bottom-0 z-[80] border-t border-light-border bg-light-surface/95 px-3 pt-2 backdrop-blur-xl dark:border-white/10 dark:bg-dark-bg/95 lg:hidden [padding-bottom:calc(0.5rem+env(safe-area-inset-bottom))]">
+        <div className="mx-auto flex max-w-lg items-center justify-between">
+          {[
+            { label: 'Tienda', path: '/', icon: <Home size={19} /> },
+            { label: 'Pedidos', path: '/cuenta/pedidos', icon: <ShoppingBag size={19} /> },
+            { label: 'Favoritos', path: '/cuenta/favoritos', icon: <Heart size={19} /> },
+            { label: 'Cuenta', path: '/cuenta', icon: <UserRound size={19} /> },
+          ].map((item) => {
+            const active = item.path === '/'
+              ? location.pathname === '/'
+              : item.path === '/cuenta'
+                ? location.pathname === item.path || location.pathname.startsWith('/cuenta/direcciones')
+                : location.pathname === item.path || location.pathname.startsWith(`${item.path}/`);
+
+            return (
+              <Link
+                key={item.path}
+                to={item.path}
+                aria-current={active ? 'page' : undefined}
+                className={`flex flex-1 flex-col items-center gap-1 py-1 text-[10px] ${
+                  active ? 'font-semibold text-brand-primary' : 'font-medium text-slate-500 dark:text-slate-400'
+                }`}
+              >
+                {item.icon}
+                {item.label}
+              </Link>
+            );
+          })}
+          <button
+            type="button"
+            aria-label="Cerrar sesión"
+            title="Cerrar sesión"
+            onClick={handleLogout}
+            className="flex flex-1 flex-col items-center gap-1 py-1 text-[10px] font-medium text-red-500"
+          >
+            <LogOut size={19} />
+            Salir
+          </button>
+        </div>
+      </nav>
     </div>
   );
 };

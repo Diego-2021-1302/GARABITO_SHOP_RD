@@ -89,7 +89,7 @@ const AdminDashboard: React.FC = () => {
   ];
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6 sm:space-y-8">
       <div>
         <h1 className="text-2xl font-bold text-slate-800 dark:text-white">Panel de Control</h1>
         <p className="text-sm text-slate-500 dark:text-gray-400">Resumen general del estado de tu tienda</p>
@@ -129,22 +129,22 @@ const AdminDashboard: React.FC = () => {
       )}
 
       {/* Stats Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+      <div className="grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-4">
         {stats.map((stat, idx) => (
           <motion.div 
             key={idx}
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: idx * 0.05 }}
-            className="bg-white dark:bg-[#0B0F1A] p-6 rounded-2xl border border-slate-200 dark:border-white/5 shadow-sm"
+            className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-white/5 dark:bg-[#0B0F1A] sm:p-6"
           >
-            <div className="flex items-center gap-4 mb-4">
-              <div className={`p-3 rounded-xl ${stat.bg} ${stat.color} dark:bg-white/5`}>
+            <div className="mb-3 flex items-start gap-2 sm:mb-4 sm:items-center sm:gap-4">
+              <div className={`shrink-0 rounded-xl p-2 sm:p-3 ${stat.bg} ${stat.color} dark:bg-white/5`}>
                 {stat.icon}
               </div>
-              <p className="text-sm font-bold text-slate-500 dark:text-gray-400 uppercase tracking-wider">{stat.label}</p>
+              <p className="text-[9px] font-bold uppercase tracking-wide text-slate-500 dark:text-gray-400 sm:text-sm sm:tracking-wider">{stat.label}</p>
             </div>
-            <h3 className="text-3xl font-bold text-slate-800 dark:text-white">{stat.value}</h3>
+            <h3 className="break-words text-xl font-bold text-slate-800 dark:text-white sm:text-3xl">{stat.value}</h3>
           </motion.div>
         ))}
       </div>

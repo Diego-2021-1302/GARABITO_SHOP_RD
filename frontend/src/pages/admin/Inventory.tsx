@@ -1,28 +1,23 @@
 import React, { useState, useMemo } from 'react';
 import { 
   History, 
-  FileText, 
   Search, 
   Boxes,
   ArrowUpRight,
   ArrowDownRight,
-  Package,
   Calendar,
-  DollarSign,
   Plus,
-  TrendingDown,
   ShoppingCart,
   ArrowRight,
   AlertTriangle,
-  RefreshCw,
-  Tag,
   Hash,
   Printer,
-  Check,
   CheckCircle2,
   Building2,
   Filter,
-  X
+  X,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useInventoryMovements } from '../../hooks/useInventory';
@@ -33,15 +28,16 @@ import { getAssetUrl } from '../../utils/asset';
 const AdminInventory: React.FC = () => {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<'stock' | 'movements' | 'reorder'>('stock');
-  const [searchTerm, setSearchTerm] = useState('');
+  const [stockSearchTerm, setStockSearchTerm] = useState('');
+  const [moveSearchTerm, setMoveSearchTerm] = useState('');
+  const [movementPage, setMovementPage] = useState(1);
   
   // Estados para filtros de movimientos
   const [moveDateFrom, setMoveDateFrom] = useState('');
   const [moveDateTo, setMoveDateTo] = useState('');
-  const [moveProductId, setMoveProductId] = useState('');
 
   const { data: productsDataRaw, isLoading: isLoadingProducts } = useProducts({ 
-    search: activeTab === 'stock' ? searchTerm : '',
+    search: activeTab === 'stock' ? stockSearchTerm : '',
     admin: true
   });
 
@@ -52,13 +48,19 @@ const AdminInventory: React.FC = () => {
   
   // Parámetros para el historial de movimientos
   const movementsParams = useMemo(() => ({
-    search: activeTab === 'movements' ? searchTerm : '',
+    search: moveSearchTerm,
     date_from: moveDateFrom || undefined,
     date_to: moveDateTo || undefined,
-    product_id: moveProductId || undefined
-  }), [searchTerm, moveDateFrom, moveDateTo, moveProductId, activeTab]);
+    page: movementPage,
+  }), [moveSearchTerm, moveDateFrom, moveDateTo, movementPage]);
 
-  const { data: movementsData, isLoading: isLoadingMovements } = useInventoryMovements(movementsParams);
+  const {
+    data: movementsData,
+    isLoading: isLoadingMovements,
+    isError: isMovementsError,
+    refetch: refetchMovements,
+  } = useInventoryMovements(movementsParams);
+  const movements = movementsData?.data || [];
   
   // Lógica de Demanda / Sugerencia de Pedido Basada en Mínimos y Máximos Reales
   const lowStockProducts = useMemo(() => {
@@ -100,56 +102,60 @@ const AdminInventory: React.FC = () => {
   const clearMoveFilters = () => {
     setMoveDateFrom('');
     setMoveDateTo('');
-    setMoveProductId('');
-    setSearchTerm('');
+    setMoveSearchTerm('');
+    setMovementPage(1);
   };
 
   return (
-    <div className="max-w-[1400px] mx-auto space-y-8 pb-20 px-4 md:px-8">
+    <div className="mx-auto w-full max-w-[1400px] space-y-5 pb-24 sm:space-y-6 sm:pb-20">
       <SEO title="Gestión de Inventario | Admin" />
       
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 print:hidden">
-        <div>
-          <h1 className="text-3xl font-black text-slate-800 dark:text-white uppercase tracking-tighter">
+      <div className="flex flex-col gap-4 print:hidden sm:flex-row sm:items-end sm:justify-between">
+        <div className="min-w-0">
+          <h1 className="text-2xl font-black uppercase tracking-tighter text-slate-800 dark:text-white sm:text-3xl">
             Inventario Central
           </h1>
-          <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mt-1">
+          <p className="mt-1 text-[10px] font-black uppercase tracking-widest text-slate-400">
             Existencias, Historial y Reposición Inteligente
           </p>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex w-full sm:w-auto">
           <button 
             onClick={() => navigate('/admin/compras/nueva')}
-            className="flex items-center gap-3 px-8 py-4 bg-brand-primary text-white rounded-2xl font-black text-xs uppercase shadow-xl shadow-brand-primary/20 hover:scale-[1.02] active:scale-95 transition-all"
+            className="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-brand-primary px-4 py-3 text-xs font-black uppercase text-white shadow-xl shadow-brand-primary/20 transition-all hover:scale-[1.01] active:scale-95 sm:w-auto sm:gap-3 sm:px-7"
           >
-            <Plus className="w-5 h-5" />
+            <Plus className="h-5 w-5 shrink-0" />
             Entrada por Factura
           </button>
         </div>
       </div>
 
       {/* TABS NAVEGACIÓN */}
-      <div className="bg-white dark:bg-[#0B0F1A] border border-slate-200 dark:border-white/5 rounded-[32px] p-2 flex flex-wrap shadow-sm print:hidden">
+      <div className="grid grid-cols-3 gap-1 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-sm print:hidden dark:border-white/5 dark:bg-[#0B0F1A] sm:flex sm:gap-2 sm:rounded-[24px] sm:p-2">
           {[
-            { id: 'stock', label: 'Existencias Actuales', icon: Boxes },
-            { id: 'movements', label: 'Historial de Movimientos', icon: History },
-            { id: 'reorder', label: 'Sugerencias de Pedido', icon: ShoppingCart, badge: lowStockProducts.length }
+            { id: 'stock', label: 'Existencias Actuales', mobileLabel: 'Stock', icon: Boxes },
+            { id: 'movements', label: 'Historial de Movimientos', mobileLabel: 'Movimientos', icon: History },
+            { id: 'reorder', label: 'Sugerencias de Pedido', mobileLabel: 'Reposición', icon: ShoppingCart, badge: lowStockProducts.length }
             ].map((tab) => {
               const Icon = tab.icon;
               return (
                 <button
                     key={tab.id}
-                    onClick={() => setActiveTab(tab.id as any)}
-                    className={`flex-1 min-w-[150px] flex items-center justify-center gap-3 py-4 rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all ${
+                    type="button"
+                    onClick={() => setActiveTab(tab.id as 'stock' | 'movements' | 'reorder')}
+                    aria-pressed={activeTab === tab.id}
+                    aria-label={tab.label}
+                    className={`flex min-h-[60px] min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-1 py-2 text-center text-[8px] font-black uppercase tracking-wide transition-all sm:min-h-11 sm:flex-1 sm:flex-row sm:gap-3 sm:whitespace-nowrap sm:rounded-2xl sm:px-3 sm:py-3 sm:text-[10px] sm:tracking-widest ${
                       activeTab === tab.id
                         ? 'bg-brand-primary text-white shadow-lg shadow-brand-primary/20'
                         : 'text-slate-400 hover:text-slate-600 dark:hover:text-white'
                     }`}
                 >
-                    <Icon className="w-4 h-4" />
-                    {tab.label}
+                    <Icon className="h-4 w-4 shrink-0" />
+                    <span className="sm:hidden">{tab.mobileLabel}</span>
+                    <span className="hidden sm:inline">{tab.label}</span>
                     {tab.badge ? (
-                      <span className={`ml-2 px-2 py-0.5 rounded-full text-[9px] ${activeTab === tab.id ? 'bg-white text-brand-primary' : 'bg-red-500 text-white'}`}>
+                      <span className={`rounded-full px-2 py-0.5 text-[9px] ${activeTab === tab.id ? 'bg-white text-brand-primary' : 'bg-red-500 text-white'}`}>
                         {tab.badge}
                       </span>
                     ) : null}
@@ -159,45 +165,61 @@ const AdminInventory: React.FC = () => {
       </div>
 
       {/* BARRA DE FILTROS DINÁMICA */}
-      <div className="bg-white dark:bg-[#0B0F1A] border border-slate-200 dark:border-white/5 rounded-[24px] p-6 shadow-sm print:hidden">
+      {activeTab !== 'reorder' && (
+      <div className="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm print:hidden dark:border-white/5 dark:bg-[#0B0F1A] sm:rounded-[24px] sm:p-5">
         {activeTab === 'movements' ? (
-          <div className="space-y-4">
-            <div className="flex items-center gap-2 mb-2">
+          <div className="space-y-3 sm:space-y-4">
+            <div className="mb-1 flex items-center gap-2">
               <Filter className="w-4 h-4 text-brand-primary" />
               <h3 className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Filtros de Historial</h3>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4 sm:gap-4">
               <div className="relative">
                 <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
                 <input 
                   type="text" 
                   placeholder="Buscar por SKU o Nombre..."
-                  className="w-full bg-slate-50 dark:bg-white/5 border-none rounded-xl py-3 pl-12 pr-4 text-xs font-bold dark:text-white outline-none focus:ring-2 focus:ring-brand-primary/10 transition-all"
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
+                  aria-label="Buscar movimientos por producto o referencia"
+                  className="min-h-11 w-full rounded-xl border-0 bg-slate-50 py-3 pl-12 pr-4 text-xs font-bold outline-none transition-all focus:ring-2 focus:ring-brand-primary/10 dark:bg-white/5 dark:text-white"
+                  value={moveSearchTerm}
+                  onChange={(e) => {
+                    setMoveSearchTerm(e.target.value);
+                    setMovementPage(1);
+                  }}
                 />
               </div>
-              <div className="flex items-center gap-2">
+              <label className="flex min-h-11 items-center gap-2 rounded-xl bg-slate-50 px-3 dark:bg-white/5">
                 <Calendar className="w-4 h-4 text-slate-400 shrink-0" />
+                <span className="text-[10px] font-black text-slate-400 uppercase">Desde</span>
                 <input 
                   type="date" 
-                  className="w-full bg-slate-50 dark:bg-white/5 border-none rounded-xl py-3 px-4 text-xs font-bold dark:text-white outline-none focus:ring-2 focus:ring-brand-primary/10 transition-all"
+                  aria-label="Desde fecha"
+                  className="min-h-11 w-full min-w-0 flex-1 border-0 bg-transparent px-1 text-xs font-bold outline-none focus:ring-2 focus:ring-brand-primary/10 dark:text-white"
                   value={moveDateFrom}
-                  onChange={(e) => setMoveDateFrom(e.target.value)}
+                  onChange={(e) => {
+                    setMoveDateFrom(e.target.value);
+                    setMovementPage(1);
+                  }}
                 />
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="text-[10px] font-black text-slate-400 uppercase">Al</span>
+              </label>
+              <label className="flex min-h-11 items-center gap-2 rounded-xl bg-slate-50 px-3 dark:bg-white/5">
+                <Calendar className="w-4 h-4 text-slate-400 shrink-0" />
+                <span className="text-[10px] font-black text-slate-400 uppercase">Hasta</span>
                 <input 
                   type="date" 
-                  className="w-full bg-slate-50 dark:bg-white/5 border-none rounded-xl py-3 px-4 text-xs font-bold dark:text-white outline-none focus:ring-2 focus:ring-brand-primary/10 transition-all"
+                  aria-label="Hasta fecha"
+                  className="min-h-11 w-full min-w-0 flex-1 border-0 bg-transparent px-1 text-xs font-bold outline-none focus:ring-2 focus:ring-brand-primary/10 dark:text-white"
                   value={moveDateTo}
-                  onChange={(e) => setMoveDateTo(e.target.value)}
+                  onChange={(e) => {
+                    setMoveDateTo(e.target.value);
+                    setMovementPage(1);
+                  }}
                 />
-              </div>
+              </label>
               <button 
+                type="button"
                 onClick={clearMoveFilters}
-                className="flex items-center justify-center gap-2 py-3 bg-slate-100 dark:bg-white/5 text-slate-500 rounded-xl text-xs font-bold hover:bg-slate-200 transition-all"
+                className="flex min-h-11 items-center justify-center gap-2 rounded-xl bg-slate-100 py-3 text-xs font-bold text-slate-500 transition-all hover:bg-slate-200 dark:bg-white/5 dark:hover:bg-white/10"
               >
                 <X className="w-4 h-4" /> Limpiar Filtros
               </button>
@@ -209,20 +231,87 @@ const AdminInventory: React.FC = () => {
             <input 
               type="text" 
               placeholder="Filtrar productos..."
-              className="w-full bg-slate-50 dark:bg-white/5 border-none rounded-xl py-4 pl-12 pr-4 text-xs font-bold dark:text-white outline-none focus:ring-2 focus:ring-brand-primary/10 transition-all"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
+              aria-label="Buscar productos en inventario"
+              className="min-h-11 w-full rounded-xl border-0 bg-slate-50 py-3 pl-12 pr-4 text-xs font-bold outline-none transition-all focus:ring-2 focus:ring-brand-primary/10 dark:bg-white/5 dark:text-white"
+              value={stockSearchTerm}
+              onChange={(e) => setStockSearchTerm(e.target.value)}
             />
           </div>
         )}
       </div>
+      )}
 
-      <div className="bg-white dark:bg-[#0B0F1A] border border-slate-200 dark:border-white/5 rounded-[40px] shadow-sm overflow-hidden">
+      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-white/5 dark:bg-[#0B0F1A] sm:rounded-[32px]">
         <div className="overflow-x-auto">
           
           {/* VISTA STOCK */}
           {activeTab === 'stock' && (
-            <table className="w-full text-left">
+            <>
+            <div className="grid gap-3 p-3 sm:grid-cols-2 sm:p-4 xl:hidden">
+              {isLoadingProducts ? (
+                <div className="col-span-full flex justify-center py-10">
+                  <span className="sr-only">Cargando inventario</span>
+                  <div className="h-7 w-7 animate-spin rounded-full border-2 border-brand-primary/20 border-t-brand-primary" />
+                </div>
+              ) : products.length === 0 ? (
+                <p className="col-span-full px-3 py-10 text-center text-sm text-slate-400">
+                  No se encontraron productos.
+                </p>
+              ) : products.map((product: any) => {
+                const stock = Number(product.stock_quantity || product.stock || 0);
+                const minStock = Number(product.minimum_stock ?? product.minimumStock ?? 0);
+                const isLowStock = minStock > 0 && stock <= minStock;
+                const status = stock <= 0 ? 'Agotado' : isLowStock ? 'Stock bajo' : 'Suficiente';
+
+                return (
+                  <article
+                    key={product.id}
+                    className="min-w-0 rounded-2xl border border-slate-200 p-4 dark:border-white/10"
+                  >
+                    <div className="flex items-start gap-3">
+                      <div className="h-14 w-14 shrink-0 overflow-hidden rounded-xl border border-slate-100 bg-slate-100 dark:border-white/10 dark:bg-white/5">
+                        <img src={getAssetUrl(product.images?.[0])} alt="" className="h-full w-full object-cover" />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <h2 className="break-words text-sm font-bold text-slate-800 dark:text-white">{product.name}</h2>
+                        <p className="mt-1 text-[10px] font-medium text-slate-400">
+                          {product.category?.name || 'General'}
+                        </p>
+                        <p className="mt-1 break-all font-mono text-[10px] text-slate-500">{product.sku}</p>
+                      </div>
+                      <span className={`shrink-0 rounded-full px-2.5 py-1 text-[9px] font-bold uppercase ${
+                        stock <= 0
+                          ? 'bg-red-500/10 text-red-600'
+                          : isLowStock
+                            ? 'bg-amber-500/10 text-amber-600'
+                            : 'bg-emerald-500/10 text-emerald-600'
+                      }`}>
+                        {status}
+                      </span>
+                    </div>
+                    <div className="mt-4 grid grid-cols-2 gap-3 border-t border-slate-100 pt-3 dark:border-white/5">
+                      <div>
+                        <p className="text-[10px] font-semibold uppercase text-slate-400">Disponible</p>
+                        <p className={`mt-0.5 text-xl font-black ${isLowStock ? 'text-red-500' : 'text-slate-800 dark:text-white'}`}>
+                          {stock}
+                          {minStock > 0 && <span className="ml-1 text-[10px] font-medium text-slate-400">/ mín. {minStock}</span>}
+                        </p>
+                      </div>
+                      <div className="text-right">
+                        <p className="text-[10px] font-semibold uppercase text-slate-400">Costo / venta</p>
+                        <p className="mt-1 text-xs font-bold text-slate-700 dark:text-slate-200">
+                          C: RD$ {Number(product.cost || 0).toLocaleString()}
+                        </p>
+                        <p className="text-xs font-bold text-brand-primary">
+                          V: RD$ {Number(product.price || 0).toLocaleString()}
+                        </p>
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+            <table className="hidden w-full min-w-[900px] text-left xl:table">
                 <thead>
                     <tr className="text-slate-400 dark:text-gray-500 text-[10px] uppercase tracking-[2px] font-black bg-slate-50/50 dark:bg-white/[0.02] border-b border-slate-100 dark:border-white/5">
                         <th className="px-8 py-6">Producto / Catálogo</th>
@@ -233,6 +322,9 @@ const AdminInventory: React.FC = () => {
                     </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-50 dark:divide-white/5">
+                    {!isLoadingProducts && products.length === 0 && (
+                      <tr><td colSpan={5} className="px-8 py-12 text-center text-sm text-slate-400">No se encontraron productos.</td></tr>
+                    )}
                     {products?.map((product: any) => {
                       const stock = Number(product.stock_quantity || product.stock || 0);
                       const minStock = Number(product.minimum_stock ?? product.minimumStock ?? 0);
@@ -282,11 +374,78 @@ const AdminInventory: React.FC = () => {
                     })}
                 </tbody>
             </table>
+            </>
           )}
 
           {/* VISTA MOVIMIENTOS */}
           {activeTab === 'movements' && (
-            <table className="w-full text-left">
+            <>
+            <div className="divide-y divide-slate-100 p-3 dark:divide-white/5 xl:hidden">
+              {isLoadingMovements ? (
+                <div className="flex justify-center py-10">
+                  <span className="sr-only">Cargando movimientos</span>
+                  <div className="h-7 w-7 animate-spin rounded-full border-2 border-brand-primary/20 border-t-brand-primary" />
+                </div>
+              ) : isMovementsError ? (
+                <div role="alert" className="flex flex-col items-center gap-3 py-8 text-center">
+                  <p className="text-sm text-slate-500 dark:text-slate-400">No se pudo cargar el historial.</p>
+                  <button
+                    type="button"
+                    onClick={() => void refetchMovements()}
+                    className="min-h-11 rounded-xl bg-brand-primary/10 px-4 text-sm font-semibold text-brand-primary"
+                  >
+                    Reintentar
+                  </button>
+                </div>
+              ) : movements.length === 0 ? (
+                <p className="py-10 text-center text-sm text-slate-400">
+                  No se encontraron movimientos con los filtros aplicados.
+                </p>
+              ) : movements.map((move: any) => {
+                const isEntry = move.type === 'entry';
+                return (
+                  <article key={move.id} className="py-3 first:pt-0 last:pb-0">
+                    <div className="rounded-2xl border border-slate-200 p-4 dark:border-white/10">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="text-[10px] font-medium text-slate-400">
+                            {new Date(move.created_at).toLocaleString('es-DO', { dateStyle: 'medium', timeStyle: 'short' })}
+                          </p>
+                          <h2 className="mt-1 break-words text-sm font-bold text-slate-800 dark:text-white">
+                            {move.product?.name || 'Producto'}
+                          </h2>
+                          <p className="mt-0.5 break-all font-mono text-[10px] text-slate-500">
+                            {move.product?.sku}
+                          </p>
+                        </div>
+                        <span className={`flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-bold ${
+                          isEntry
+                            ? 'bg-emerald-500/10 text-emerald-600'
+                            : 'bg-red-500/10 text-red-500'
+                        }`}>
+                          {isEntry
+                            ? <ArrowUpRight className="h-3.5 w-3.5" />
+                            : <ArrowDownRight className="h-3.5 w-3.5" />}
+                          {isEntry ? 'Entrada' : 'Salida'}
+                        </span>
+                      </div>
+                      <div className="mt-3 flex items-end justify-between gap-3 border-t border-slate-100 pt-3 dark:border-white/5">
+                        <div className="min-w-0">
+                          <p className="text-[9px] font-semibold uppercase tracking-wide text-slate-400">Referencia</p>
+                          <p className="mt-0.5 break-words text-xs text-slate-600 dark:text-slate-300">
+                            {move.reason || move.reference || 'Sin referencia'}
+                          </p>
+                        </div>
+                        <p className={`shrink-0 text-lg font-black ${isEntry ? 'text-emerald-600' : 'text-red-500'}`}>
+                          {isEntry ? '+' : '-'}{Math.abs(Number(move.quantity || 0))}
+                        </p>
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+            <table className="hidden w-full min-w-[900px] text-left xl:table">
                 <thead>
                     <tr className="text-slate-400 dark:text-gray-500 text-[10px] uppercase tracking-[2px] font-black bg-slate-50/50 dark:bg-white/[0.02] border-b border-slate-100 dark:border-white/5">
                         <th className="px-8 py-6">Fecha / Hora</th>
@@ -297,9 +456,9 @@ const AdminInventory: React.FC = () => {
                     </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-50 dark:divide-white/5">
-                    {movementsData?.data?.length === 0 ? (
+                    {!isLoadingMovements && !isMovementsError && movements.length === 0 ? (
                       <tr><td colSpan={5} className="px-8 py-32 text-center text-slate-400 italic">No se encontraron movimientos con los filtros aplicados.</td></tr>
-                    ) : movementsData?.data?.map((move: any) => (
+                    ) : movements.map((move: any) => (
                     <tr key={move.id} className="hover:bg-slate-50 dark:hover:bg-white/[0.01] transition-colors text-sm">
                         <td className="px-8 py-6">
                           <div className="flex flex-col text-[10px] font-bold">
@@ -335,26 +494,68 @@ const AdminInventory: React.FC = () => {
                     ))}
                 </tbody>
             </table>
+            {isLoadingMovements && (
+              <div className="hidden justify-center py-12 xl:flex">
+                <div className="h-7 w-7 animate-spin rounded-full border-2 border-brand-primary/20 border-t-brand-primary" />
+              </div>
+            )}
+            {isMovementsError && (
+              <div role="alert" className="hidden items-center justify-center gap-3 py-8 text-center xl:flex">
+                <p className="text-sm text-slate-500 dark:text-slate-400">No se pudo cargar el historial.</p>
+                <button type="button" onClick={() => void refetchMovements()} className="text-sm font-semibold text-brand-primary">
+                  Reintentar
+                </button>
+              </div>
+            )}
+            {movementsData?.last_page > 1 && !isMovementsError && (
+              <div className="flex flex-col gap-3 border-t border-slate-100 p-3 dark:border-white/5 sm:flex-row sm:items-center sm:justify-between sm:px-4">
+                <p className="text-center text-xs text-slate-500 dark:text-slate-400 sm:text-left">
+                  Página {movementsData.current_page} de {movementsData.last_page}
+                  {movementsData.total ? ` · ${movementsData.total} movimientos` : ''}
+                </p>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setMovementPage(Math.max(1, Number(movementsData.current_page) - 1))}
+                    disabled={Number(movementsData.current_page) <= 1}
+                    className="flex min-h-11 flex-1 items-center justify-center gap-1 rounded-xl border border-slate-200 px-3 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-40 dark:border-white/10 dark:text-slate-200 dark:hover:bg-white/5 sm:flex-none"
+                  >
+                    <ChevronLeft className="h-4 w-4" />
+                    Anterior
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setMovementPage(Math.min(Number(movementsData.last_page), Number(movementsData.current_page) + 1))}
+                    disabled={Number(movementsData.current_page) >= Number(movementsData.last_page)}
+                    className="flex min-h-11 flex-1 items-center justify-center gap-1 rounded-xl border border-slate-200 px-3 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-40 dark:border-white/10 dark:text-slate-200 dark:hover:bg-white/5 sm:flex-none"
+                  >
+                    Siguiente
+                    <ChevronRight className="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
+            )}
+            </>
           )}
 
           {/* VISTA SUGERENCIAS */}
           {activeTab === 'reorder' && (
-            <div className="p-10">
-              <div className="flex items-center justify-between mb-10 print:hidden">
-                <div className="flex items-center gap-6">
-                  <div className="w-16 h-16 bg-amber-500/10 rounded-full flex items-center justify-center text-amber-500 shrink-0">
-                    <AlertTriangle className="w-8 h-8" />
+            <div className="p-3 sm:p-6 xl:p-10">
+              <div className="mb-6 flex flex-col gap-4 print:hidden sm:mb-8 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex min-w-0 items-center gap-3 sm:gap-5">
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-amber-500/10 text-amber-500 sm:h-16 sm:w-16">
+                    <AlertTriangle className="h-6 w-6 sm:h-8 sm:w-8" />
                   </div>
                   <div>
-                    <h3 className="text-lg font-black text-amber-600 uppercase tracking-tighter">Sugerencias de Compra</h3>
-                    <p className="text-xs font-bold text-amber-600/70 mt-1 uppercase tracking-widest">
+                    <h3 className="text-base font-black uppercase tracking-tighter text-amber-600 sm:text-lg">Sugerencias de Compra</h3>
+                    <p className="mt-1 text-[10px] font-bold uppercase text-amber-600/70 sm:text-xs sm:tracking-widest">
                       {lowStockProducts.length} productos requieren reposición inmediata.
                     </p>
                   </div>
                 </div>
                 <button 
                   onClick={handlePrintList}
-                  className="flex items-center gap-3 px-8 py-4 bg-slate-800 text-white rounded-2xl font-black text-xs uppercase hover:bg-slate-700 transition-all shadow-xl shadow-slate-900/20"
+                  className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-slate-800 px-4 py-3 text-xs font-black uppercase text-white shadow-xl shadow-slate-900/20 transition-all hover:bg-slate-700 sm:w-auto sm:gap-3 sm:rounded-2xl sm:px-6"
                 >
                   <Printer className="w-4 h-4" />
                   Imprimir Lista de Compra
@@ -402,14 +603,14 @@ const AdminInventory: React.FC = () => {
               </div>
 
               {/* CARDS VISUALES EN PANTALLA */}
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 print:hidden">
+              <div className="grid grid-cols-1 gap-4 print:hidden md:grid-cols-2 xl:grid-cols-3 sm:gap-5">
                 {lowStockProducts.length === 0 ? (
-                  <div className="col-span-full py-32 flex flex-col items-center justify-center gap-4 opacity-50">
-                    <CheckCircle2 className="w-16 h-16 text-emerald-500" />
-                    <p className="text-sm font-black text-slate-400 uppercase tracking-widest italic">Niveles de stock correctos.</p>
+                  <div className="col-span-full flex flex-col items-center justify-center gap-4 py-16 text-center opacity-50 sm:py-24">
+                    <CheckCircle2 className="h-12 w-12 text-emerald-500 sm:h-16 sm:w-16" />
+                    <p className="text-xs font-black uppercase italic tracking-widest text-slate-400 sm:text-sm">Niveles de stock correctos.</p>
                   </div>
                 ) : lowStockProducts.map((p: any) => (
-                  <div key={p.id} className="bg-white dark:bg-white/[0.02] border border-slate-200 dark:border-white/5 rounded-[32px] p-6 hover:border-brand-primary/20 transition-all group shadow-sm">
+                  <div key={p.id} className="group rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-all hover:border-brand-primary/20 dark:border-white/5 dark:bg-white/[0.02] sm:rounded-[28px] sm:p-5">
                     <div className="flex gap-4 mb-4">
                       <div className="w-16 h-16 rounded-2xl bg-slate-50 dark:bg-white/5 border border-slate-100 dark:border-white/5 overflow-hidden shrink-0">
                         <img src={getAssetUrl(p.images?.[0])} className="w-full h-full object-cover" alt="" />
@@ -428,13 +629,13 @@ const AdminInventory: React.FC = () => {
                         <span className="text-[9px] font-black text-slate-500 uppercase truncate">{p.providerName}</span>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-4 mb-6">
-                      <div className="bg-slate-50 dark:bg-white/5 p-4 rounded-2xl border border-slate-100 dark:border-white/5 text-center">
+                    <div className="mb-4 grid grid-cols-2 gap-3 sm:mb-5 sm:gap-4">
+                      <div className="rounded-2xl border border-slate-100 bg-slate-50 p-3 text-center dark:border-white/5 dark:bg-white/5 sm:p-4">
                         <p className="text-[8px] font-black text-slate-400 uppercase mb-1">Mínimo: {p.minimum_stock ?? 0}</p>
                         <p className="text-2xl font-black text-red-500">{p.stock_quantity || p.stock || 0}</p>
                         <p className="text-[8px] font-bold text-slate-400 uppercase mt-1">Actual</p>
                       </div>
-                      <div className="bg-brand-primary/5 p-4 rounded-2xl border border-brand-primary/10 text-center">
+                      <div className="rounded-2xl border border-brand-primary/10 bg-brand-primary/5 p-3 text-center sm:p-4">
                         <p className="text-[8px] font-black text-brand-primary uppercase mb-1">Máximo: {p.maximum_stock ?? 0}</p>
                         <p className="text-2xl font-black text-brand-primary">+{p.suggestedOrder}</p>
                         <p className="text-[8px] font-bold text-brand-primary uppercase mt-1">Sugerido</p>
@@ -443,7 +644,7 @@ const AdminInventory: React.FC = () => {
 
                     <button 
                       onClick={() => navigate('/admin/compras/nueva')}
-                      className="w-full py-4 bg-brand-primary/10 text-brand-primary text-[10px] font-black uppercase tracking-[2px] rounded-2xl hover:bg-brand-primary hover:text-white transition-all flex items-center justify-center gap-2"
+                      className="flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl bg-brand-primary/10 py-3 text-[10px] font-black uppercase tracking-wide text-brand-primary transition-all hover:bg-brand-primary hover:text-white sm:tracking-[2px]"
                     >
                       Generar Factura Compra <ArrowRight className="w-3 h-3" />
                     </button>

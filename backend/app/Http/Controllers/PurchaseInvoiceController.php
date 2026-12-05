@@ -20,18 +20,56 @@ class PurchaseInvoiceController extends Controller
     }
     public function index(Request $request)
     {
-        $query = PurchaseInvoice::with(['provider', 'warehouse'])->latest();
+        $filters = $request->validate([
+            'search' => 'nullable|string|max:255',
+            'status' => 'nullable|in:all,pending,paid,overdue',
+            'provider_id' => 'nullable|integer|exists:providers,id',
+            'date_from' => 'nullable|date',
+            'date_to' => 'nullable|date',
+            'sort' => 'nullable|in:due_date,invoice_date,created_at',
+            'direction' => 'nullable|in:asc,desc',
+        ]);
 
-        if ($request->has('search')) {
-            $search = $request->search;
-            $query->where('invoice_number', 'like', "%$search%")
-                  ->orWhereHas('provider', function($q) use ($search) {
-                      $q->where('commercial_name', 'like', "%$search%");
-                  });
+        $query = PurchaseInvoice::with(['provider', 'warehouse'])
+            ->orderBy($filters['sort'] ?? 'created_at', $filters['direction'] ?? 'desc');
+
+        $search = trim($filters['search'] ?? '');
+        if ($search !== '') {
+            $query->where(function ($query) use ($search) {
+                $query->where('invoice_number', 'like', "%$search%")
+                    ->orWhereHas('provider', function ($query) use ($search) {
+                        $query->where('commercial_name', 'like', "%$search%");
+                    });
+            });
         }
 
-        if ($request->has('status') && $request->status !== 'all') {
-            $query->where('status', $request->status);
+        if (!empty($filters['status']) && $filters['status'] !== 'all') {
+            if ($filters['status'] === 'overdue') {
+                $query->where(function ($query) {
+                    $query->where('status', 'overdue')
+                        ->orWhere(function ($query) {
+                            $query->where('status', 'pending')
+                                ->whereDate('due_date', '<', now()->toDateString());
+                        });
+                });
+            } elseif ($filters['status'] === 'pending') {
+                $query->where('status', 'pending')
+                    ->whereDate('due_date', '>=', now()->toDateString());
+            } else {
+                $query->where('status', $filters['status']);
+            }
+        }
+
+        if (!empty($filters['provider_id'])) {
+            $query->where('provider_id', $filters['provider_id']);
+        }
+
+        if (!empty($filters['date_from'])) {
+            $query->whereDate('invoice_date', '>=', $filters['date_from']);
+        }
+
+        if (!empty($filters['date_to'])) {
+            $query->whereDate('invoice_date', '<=', $filters['date_to']);
         }
 
         return response()->json($query->paginate(20));

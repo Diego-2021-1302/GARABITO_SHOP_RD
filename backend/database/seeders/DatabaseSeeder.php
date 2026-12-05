@@ -16,6 +16,15 @@ class DatabaseSeeder extends Seeder
     {
         // 1. Admin y Cliente de Prueba
         User::create([
+            'name' => 'Garabito Shop Admin',
+            'email' => 'garabitoShopRD@gmail.com',
+            'phone' => '8498810114',
+            'password' => bcrypt('Garabito'),
+            'role' => 'admin',
+            'is_active' => true,
+        ]);
+
+        User::create([
             'name' => 'Admin Garabito',
             'email' => 'admin@garabitoshop.com.do',
             'password' => bcrypt('password'),

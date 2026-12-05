@@ -59,14 +59,12 @@ const UserDashboard: React.FC = () => {
   const nextOrder = recentOrders.find((o: any) => !['entregado', 'cancelado'].includes(o.status));
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-6 sm:space-y-10">
       <header>
-        <h1 className="text-4xl font-poppins font-black text-light-text dark:text-dark-text mb-2">
+        <h1 className="mb-2 text-2xl font-black text-light-text dark:text-dark-text sm:text-4xl">
           ¡Hola, {user?.name.split(' ')[0]}! 👋
         </h1>
-        <p className="text-gray-500 font-medium">
-          Bienvenido a tu panel de control. Aquí puedes gestionar tus pedidos y cuenta.
-        </p>
+        <p className="text-sm font-medium text-gray-500">Tus pedidos y datos de cuenta.</p>
       </header>
 
       {/* Driver Active Deliveries Section */}
@@ -101,21 +99,21 @@ const UserDashboard: React.FC = () => {
       )}
 
       {/* Stats Grid - Diseño exacto a la referencia */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6">
+      <div className="grid grid-cols-2 gap-3 sm:gap-6 xl:grid-cols-4">
         {displayStats.map((stat, idx) => (
           <motion.div 
             key={idx}
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: idx * 0.1 }}
-            className="bg-white dark:bg-dark-surface/40 border border-gray-100 dark:border-white/5 p-8 rounded-[2.5rem] flex items-center gap-6 shadow-sm hover:shadow-xl hover:shadow-brand-primary/5 transition-all group"
+            className="group flex items-center gap-3 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm transition-all hover:shadow-xl hover:shadow-brand-primary/5 dark:border-white/5 dark:bg-dark-surface/40 sm:gap-6 sm:rounded-[2.5rem] sm:p-8"
           >
-            <div className={`w-14 h-14 rounded-2xl text-white ${stat.color} flex items-center justify-center shadow-lg shadow-current/20 group-hover:scale-110 transition-transform`}>
+            <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white shadow-lg shadow-current/20 transition-transform group-hover:scale-110 sm:h-14 sm:w-14 sm:rounded-2xl ${stat.color}`}>
               {stat.icon}
             </div>
             <div>
-              <p className="text-[10px] font-black uppercase tracking-widest text-gray-400 mb-1">{stat.name}</p>
-              <p className="text-3xl font-poppins font-black text-light-text dark:text-dark-text">
+              <p className="mb-1 text-[9px] font-black uppercase tracking-wide text-gray-400 sm:text-[10px] sm:tracking-widest">{stat.name}</p>
+              <p className="text-xl font-black text-light-text dark:text-dark-text sm:text-3xl">
                 {statsLoading ? '...' : stat.value}
               </p>
             </div>

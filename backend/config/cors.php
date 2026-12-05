@@ -1,29 +1,40 @@
 <?php
 
 return [
+
     /*
     |--------------------------------------------------------------------------
     | Cross-Origin Resource Sharing (CORS) Configuration
     |--------------------------------------------------------------------------
+    |
+    | Here you may configure your settings for cross-origin resource sharing
+    | or "CORS". This determines what cross-origin operations may execute
+    | in web browsers. You are free to adjust these settings as needed.
+    |
+    | To learn more: https://developer.mozilla.org/en-US/docs/Web/HTTP/CORS
+    |
     */
 
-    'paths' => ['api/*', 'sanctum/csrf-cookie'],
+    'paths' => ['api/*', 'sanctum/csrf-cookie', 'storage/*'],
 
     'allowed_methods' => ['*'],
 
     'allowed_origins' => [
-        env('FRONTEND_URL', 'http://localhost:5173'),
         'http://localhost:5173',
         'http://127.0.0.1:5173',
+        'http://10.0.0.117:5173',
+        'http://10.0.0.119:5173',
         'http://localhost:5178',
         'http://127.0.0.1:5178',
+        'http://10.0.0.117:5178',
+        'http://10.0.0.119:5178',
+        'https://localhost:5178',
+        'https://127.0.0.1:5178',
+        'https://10.0.0.117:5178',
+        'https://10.0.0.119:5178',
     ],
 
-    'allowed_origins_patterns' => [
-        '#^https://.*\.vercel\.app$#',
-        '#^http://192\.168\.\d+\.\d+:5178$#',
-        '#^http://10\.\d+\.\d+\.\d+:5178$#',
-    ],
+    'allowed_origins_patterns' => [],
 
     'allowed_headers' => ['*'],
 
@@ -32,4 +43,5 @@ return [
     'max_age' => 0,
 
     'supports_credentials' => true,
+
 ];
