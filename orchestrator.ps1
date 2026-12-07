@@ -15,7 +15,7 @@ if ([string]::IsNullOrWhiteSpace($frontendUrl)) {
     }
 }
 if ([string]::IsNullOrWhiteSpace($frontendUrl)) {
-    $frontendUrl = 'N/A'
+    $frontendUrl = 'https://garabitoshoprd-frontend.vercel.app'
 }
 
 # Let Laravel load Redis settings from this project's backend\.env instead of

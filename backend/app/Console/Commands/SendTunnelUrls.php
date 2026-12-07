@@ -23,11 +23,14 @@ class SendTunnelUrls extends Command
             'updated_at' => now()->toIso8601String(),
         ];
 
+        $redisStored = false;
         try {
             Redis::connection('tunnel_config')->set('garabito-shop-rd-database-garabito_shop:full_config', json_encode($config));
+            $redisStored = true;
             $this->info('[OK] Redis updated.');
         } catch (\Throwable) {
-            $this->warn('[WARN] Redis update failed; verify GARABITO_REDIS_URL for this project.');
+            $this->warn('[WARN] Direct Redis write failed; checking the Vercel sync endpoint.');
+            $this->line('Configure GARABITO_REDIS_URL in backend/.env to enable direct Redis writes.');
         }
 
         file_put_contents(
@@ -35,25 +38,26 @@ class SendTunnelUrls extends Command
             json_encode($config, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES)
         );
 
+        $vercelStored = false;
         if ($frontend !== '') {
             $syncToken = (string) config('services.garabito.config_sync_token');
             if ($syncToken === '') {
-                $this->warn('[WARN] Vercel sync token missing; update was not posted.');
-                return self::SUCCESS;
-            }
-
-            try {
-                $response = Http::withToken($syncToken)->timeout(10)->post($frontend . '/api/config-url', $config);
-                if ($response->successful()) {
-                    $this->info('[OK] Vercel notified.');
-                } else {
-                    $this->warn('[WARN] Vercel rejected the update: ' . $response->status());
+                $this->warn('[WARN] GARABITO_CONFIG_SYNC_TOKEN missing; Vercel was not updated.');
+            } else {
+                try {
+                    $response = Http::withToken($syncToken)->timeout(10)->post($frontend . '/api/config-url', $config);
+                    if ($response->successful()) {
+                        $vercelStored = true;
+                        $this->info('[OK] Vercel Redis synchronized.');
+                    } else {
+                        $this->warn('[WARN] Vercel rejected the update: ' . $response->status());
+                    }
+                } catch (\Throwable $exception) {
+                    $this->warn('[WARN] Vercel unavailable: ' . $exception->getMessage());
                 }
-            } catch (\Throwable $exception) {
-                $this->warn('[WARN] Vercel unavailable: ' . $exception->getMessage());
             }
         }
 
-        return self::SUCCESS;
+        return $redisStored || $vercelStored ? self::SUCCESS : self::FAILURE;
     }
 }
