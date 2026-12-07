@@ -10,13 +10,30 @@ export const getAssetUrl = (path: any): string => {
 
   if (!finalPath || typeof finalPath !== 'string') return '/placeholder.png';
 
-  // URLs completas o datos en base64/blob no se modifican
-  if (finalPath.startsWith('http') || finalPath.startsWith('blob:') || finalPath.startsWith('data:')) {
+  if (finalPath.startsWith('blob:') || finalPath.startsWith('data:')) {
     return finalPath;
   }
 
-  // Limpieza de barras duplicadas
-  let cleanPath = finalPath.replace(/\/+/g, '/');
+  if (finalPath.includes('cloudinary.com')) {
+    return finalPath.replace('/upload/', '/upload/f_auto,q_auto,w_auto/');
+  }
+
+  let cleanPath = finalPath;
+  if (/^https?:\/\//i.test(finalPath)) {
+    let absoluteUrl: URL;
+    try {
+      absoluteUrl = new URL(finalPath);
+    } catch {
+      return finalPath;
+    }
+    const backendAsset = absoluteUrl.pathname.includes('/storage/')
+      || absoluteUrl.hostname.endsWith('.trycloudflare.com')
+      || absoluteUrl.hostname === 'garabito-shop-rd.onrender.com';
+    if (!backendAsset) return finalPath;
+    cleanPath = absoluteUrl.pathname;
+  }
+
+  cleanPath = cleanPath.replace(/\/+/g, '/');
 
   // Identificar si el asset pertenece al almacenamiento del backend
   const isBackendAsset = cleanPath.includes('/storage/') ||
@@ -28,8 +45,6 @@ export const getAssetUrl = (path: any): string => {
                          cleanPath.includes('categories/');
 
   if (isBackendAsset) {
-    const persistedBase = localStorage.getItem('garabito_api_base_url') || '';
-    const backendBase = persistedBase || import.meta.env.VITE_API_URL?.replace('/api', '') || '';
     let storagePath = cleanPath;
 
     if (cleanPath.includes('/storage/')) {
@@ -39,13 +54,10 @@ export const getAssetUrl = (path: any): string => {
        storagePath = `/storage/${relativePath}`;
     }
 
-    // Si es una URL de Cloudinary, inyectamos parámetros de optimización automática
-    if (finalPath.includes('cloudinary.com')) {
-      // f_auto: formato automático (AVIF/WebP), q_auto: calidad inteligente
-      return finalPath.replace('/upload/', '/upload/f_auto,q_auto,w_auto/');
-    }
-
-    return `${backendBase}${storagePath}`;
+    const developmentApiBase = import.meta.env.DEV
+      ? import.meta.env.VITE_API_URL?.replace(/\/api\/?$/, '') || ''
+      : '';
+    return `${developmentApiBase}${storagePath}`;
   }
 
   // Assets locales del frontend (en la carpeta public)

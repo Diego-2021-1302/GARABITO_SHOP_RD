@@ -24,7 +24,7 @@ class SendTunnelUrls extends Command
         ];
 
         try {
-            Redis::connection('tunnel_config')->set('garabito_shop_rd:frontend:full_config', json_encode($config));
+            Redis::connection('tunnel_config')->set('garabito-shop-rd-database-garabito_shop:full_config', json_encode($config));
             $this->info('[OK] Redis updated.');
         } catch (\Throwable) {
             $this->warn('[WARN] Redis update failed; verify GARABITO_REDIS_URL for this project.');

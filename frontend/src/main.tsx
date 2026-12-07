@@ -16,17 +16,14 @@ import { registerSW } from 'virtual:pwa-register'
 import './utils/pwaInstall'
 import './index.css'
 import App from './App'
-import { initializeApiConfig } from './config/apiConfig'
 
 // Register Service Worker for PWA
 registerSW({ immediate: true })
 
-void initializeApiConfig().finally(() => {
-  createRoot(document.getElementById('root')!).render(
-    <StrictMode>
-      <HelmetProvider>
-        <App />
-      </HelmetProvider>
-    </StrictMode>,
-  )
-})
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <HelmetProvider>
+      <App />
+    </HelmetProvider>
+  </StrictMode>,
+)

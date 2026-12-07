@@ -1,13 +1,26 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { getRedisClient, TUNNEL_CONFIG_KEY } from '../lib/redisConfig';
+import {
+  getRedisClient,
+  readTunnelConfig,
+} from '../lib/redisConfig';
+
+const FALLBACK_API_URL = 'https://garabito-shop-rd.onrender.com';
 
 async function getBaseUrl(): Promise<string> {
-  let saved: any = null;
-  const client = getRedisClient();
-  if (client) saved = await client.get(TUNNEL_CONFIG_KEY);
+  const fallback = (process.env.GARABITO_API_URL || FALLBACK_API_URL).replace(/\/$/, '');
+  try {
+    const client = getRedisClient();
+    if (!client) return fallback;
+    const config = await readTunnelConfig(client);
+    if (config) return config.baseUrl;
+  } catch (error: unknown) {
+    console.error(
+      'Redis tunnel configuration read failed; using the configured API fallback.',
+      error instanceof Error ? error.name : 'UnknownError',
+    );
+  }
 
-  const config = typeof saved === 'string' ? JSON.parse(saved) : saved;
-  return String(config?.baseUrl || process.env.GARABITO_API_URL || 'https://garabito-shop-rd.onrender.com').replace(/\/$/, '');
+  return fallback;
 }
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
@@ -34,12 +47,36 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     });
 
     const hasBody = req.method !== 'GET' && req.method !== 'HEAD';
-    const response = await fetch(target, {
+    const requestOptions: RequestInit = {
       method: req.method,
       headers,
       body: hasBody ? JSON.stringify(req.body) : undefined,
       redirect: 'follow',
-    });
+    };
+
+    let response: Response;
+    try {
+      response = await fetch(target, requestOptions);
+      if (
+        ['GET', 'HEAD'].includes(req.method || '') &&
+        response.status >= 500 &&
+        baseUrl !== (process.env.GARABITO_API_URL || FALLBACK_API_URL).replace(/\/$/, '')
+      ) {
+        const fallbackBase = (process.env.GARABITO_API_URL || FALLBACK_API_URL).replace(/\/$/, '');
+        response = await fetch(
+          `${fallbackBase}/${normalizedPath}${query.size ? `?${query.toString()}` : ''}`,
+          requestOptions,
+        );
+      }
+    } catch (error: unknown) {
+      const fallbackBase = (process.env.GARABITO_API_URL || FALLBACK_API_URL).replace(/\/$/, '');
+      if (!['GET', 'HEAD'].includes(req.method || '') || baseUrl === fallbackBase) throw error;
+
+      response = await fetch(
+        `${fallbackBase}/${normalizedPath}${query.size ? `?${query.toString()}` : ''}`,
+        requestOptions,
+      );
+    }
 
     response.headers.forEach((value, key) => {
       if (!['content-encoding', 'transfer-encoding', 'content-length'].includes(key.toLowerCase())) {
