@@ -2,7 +2,11 @@
   "rewrites": [
     {
       "source": "/storage/:path*",
-      "destination": "/api/storage/:path*"
+      "destination": "/api/proxy?__path=storage/:path*"
+    },
+    {
+      "source": "/api/:path((?!config-url$).*)",
+      "destination": "/api/proxy?__path=:path*"
     },
     {
       "source": "/(.*)",

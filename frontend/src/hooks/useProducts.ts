@@ -26,7 +26,12 @@ export const useProducts = (filters?: ProductFilters) => {
         }
 
         const { data } = await api.get('/products', { params });
-        return data.data || data || [];
+        const products = data?.data ?? data;
+        if (!Array.isArray(products)) {
+          console.error('Unexpected products API response: expected an array.');
+          return [];
+        }
+        return products;
       } catch (error) {
         console.error("Error fetching products:", error);
         return [];

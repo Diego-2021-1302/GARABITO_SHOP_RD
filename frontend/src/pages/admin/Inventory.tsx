@@ -42,8 +42,7 @@ const AdminInventory: React.FC = () => {
   });
 
   const products = useMemo(() => {
-    if (!productsDataRaw) return [];
-    return Array.isArray(productsDataRaw) ? productsDataRaw : productsDataRaw.data || [];
+    return productsDataRaw ?? [];
   }, [productsDataRaw]);
   
   // Parámetros para el historial de movimientos

@@ -97,8 +97,7 @@ const AdminPurchaseInvoiceForm: React.FC = () => {
   });
 
   const productsData = useMemo(() => {
-    if (!productsDataRaw) return [];
-    return Array.isArray(productsDataRaw) ? productsDataRaw : productsDataRaw.data || [];
+    return productsDataRaw ?? [];
   }, [productsDataRaw]);
 
   // --- Formulario ---

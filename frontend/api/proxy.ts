@@ -26,11 +26,14 @@ async function getBaseUrl(): Promise<string> {
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method === 'OPTIONS') return res.status(204).end();
 
-  const pathParts = Array.isArray(req.query.path) ? req.query.path : [req.query.path].filter(Boolean);
+  const configuredPath = req.query.__path;
+  const pathParts = Array.isArray(configuredPath)
+    ? configuredPath
+    : [configuredPath].filter(Boolean);
   const path = pathParts.join('/');
   const query = new URLSearchParams();
   Object.entries(req.query).forEach(([key, value]) => {
-    if (key === 'path') return;
+    if (key === '__path') return;
     if (Array.isArray(value)) value.forEach((item) => query.append(key, item));
     else if (value !== undefined) query.append(key, value);
   });
