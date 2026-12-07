@@ -1,5 +1,5 @@
 import { Redis as UpstashRedis } from '@upstash/redis';
-import IORedis from 'ioredis';
+import { Redis as IORedis } from 'ioredis';
 
 export const TUNNEL_CONFIG_KEY = 'garabito-shop-rd-database-garabito_shop:full_config';
 export const LEGACY_TUNNEL_CONFIG_KEYS = [

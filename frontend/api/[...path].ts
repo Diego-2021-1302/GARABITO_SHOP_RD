@@ -2,7 +2,7 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import {
   getRedisClient,
   readTunnelConfig,
-} from '../lib/redisConfig';
+} from '../lib/redisConfig.js';
 
 const FALLBACK_API_URL = 'https://garabito-shop-rd.onrender.com';
 

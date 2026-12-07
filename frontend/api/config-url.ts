@@ -6,7 +6,7 @@ import {
   readTunnelConfig,
   TUNNEL_CONFIG_KEY,
   type RedisConfigClient,
-} from '../lib/redisConfig';
+} from '../lib/redisConfig.js';
 
 const FALLBACK_API_URL = 'https://garabito-shop-rd.onrender.com';
 
