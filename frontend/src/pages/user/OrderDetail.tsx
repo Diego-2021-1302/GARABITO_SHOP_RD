@@ -355,7 +355,7 @@ const UserOrderDetail: React.FC = () => {
                   </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    {settings?.general.bankAccounts.map((bank: any) => (
+                    {settings?.general?.bankAccounts?.map((bank: any) => (
                       <div key={bank.id} className="bg-gray-50 dark:bg-white/5 p-6 rounded-3xl border border-transparent hover:border-brand-primary/30 transition-all relative group">
                         <div className="flex justify-between items-start mb-4">
                           <div className="flex items-center gap-2">

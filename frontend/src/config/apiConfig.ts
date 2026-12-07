@@ -5,16 +5,28 @@ export async function initializeApiConfig(): Promise<string> {
     const response = await fetch(`/api/config-url?t=${Date.now()}`, {
       cache: 'no-store',
     });
-    if (!response.ok) return '';
+    if (!response.ok) {
+      localStorage.removeItem(CONFIG_KEY);
+      console.error(`API config endpoint returned HTTP ${response.status}; using the configured API fallback.`);
+      return '';
+    }
 
     const data = await response.json();
-    const baseUrl = String(data?.baseUrl || '').trim().replace(/\/$/, '');
-    if (baseUrl) {
-      localStorage.setItem(CONFIG_KEY, baseUrl);
-      return baseUrl;
+    const configuredUrl = String(data?.baseUrl || '').trim();
+    if (!configuredUrl) {
+      localStorage.removeItem(CONFIG_KEY);
+      return '';
     }
+    const parsedUrl = new URL(configuredUrl);
+    if (!['http:', 'https:'].includes(parsedUrl.protocol)) {
+      throw new Error('API base URL must use HTTP or HTTPS.');
+    }
+    const baseUrl = parsedUrl.toString().replace(/\/$/, '');
+    localStorage.setItem(CONFIG_KEY, baseUrl);
+    return baseUrl;
   } catch {
-    // The normal /api proxy remains available in local development.
+    localStorage.removeItem(CONFIG_KEY);
+    console.error('Unable to load the Cloudflare API URL; using the configured API fallback.');
   }
   return '';
 }

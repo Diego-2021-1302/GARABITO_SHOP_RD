@@ -178,6 +178,20 @@ return [
             'backoff_cap' => env('REDIS_BACKOFF_CAP', 1000),
         ],
 
+        'tunnel_config' => [
+            'url' => env('GARABITO_REDIS_URL') ?: env('REDIS_URL'),
+            'host' => env('GARABITO_REDIS_HOST', env('REDIS_HOST', '127.0.0.1')),
+            'username' => env('GARABITO_REDIS_USERNAME', env('REDIS_USERNAME')),
+            'password' => env('GARABITO_REDIS_PASSWORD', env('REDIS_PASSWORD')),
+            'port' => env('GARABITO_REDIS_PORT', env('REDIS_PORT', '6379')),
+            'database' => env('GARABITO_REDIS_DB', env('REDIS_DB', '0')),
+            'max_retries' => env('REDIS_MAX_RETRIES', 3),
+            'backoff_algorithm' => env('REDIS_BACKOFF_ALGORITHM', 'decorrelated_jitter'),
+            'backoff_base' => env('REDIS_BACKOFF_BASE', 100),
+            'backoff_cap' => env('REDIS_BACKOFF_CAP', 1000),
+            'options' => ['prefix' => ''],
+        ],
+
     ],
 
 ];

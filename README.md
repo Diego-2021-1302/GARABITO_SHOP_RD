@@ -68,6 +68,12 @@ Los navegadores solo permiten acceder a la ubicación del dispositivo en un orig
 
 Los certificados y la llave privada se mantienen fuera del control de versiones en `frontend\certs`.
 
+## Redis y URL de Cloudflare
+
+El proyecto guarda la URL efímera del túnel en la clave aislada `garabito_shop_rd:frontend:full_config`. En Vercel, conecta el Redis de `garabito_shop_rd-frontend` y configura `GARABITO_REDIS_URL` con su URL RESP `rediss://...` en Production (y también en Preview si se usa). Configura la misma variable en el backend que ejecuta `app:send-tunnels`, para que el escritor y el lector usen exactamente la misma base. No copies el `REDIS_URL` de otro proyecto; `GARABITO_REDIS_URL` tiene prioridad sobre los nombres genéricos. Para una URL Upstash REST `https://...`, configura además `GARABITO_UPSTASH_REDIS_REST_URL` y `GARABITO_UPSTASH_REDIS_REST_TOKEN` en Vercel; Laravel necesita la URL RESP `rediss://...`. Guarda los valores solo en Vercel/Render Environment Variables o en el `.env` local, nunca en el repositorio.
+
+El lanzador local lee Redis únicamente desde `backend\.env`; no importa credenciales de otros repositorios. `GARABITO_FRONTEND_URL` es opcional: configúralo en `backend\.env` solo si quieres que cada túnel local también publique su URL al frontend Vercel. Para ese modo, configura el mismo `GARABITO_CONFIG_SYNC_TOKEN` secreto en el backend y Vercel. Después de desplegar los endpoints de `frontend\api`, reinicia el túnel para guardar la URL actualizada y comprueba `/api/config-url` en el dominio de Vercel: debe devolver `baseUrl` y un `updated_at` reciente. Si responde 404, ese dominio/despliegue todavía no contiene la función de configuración.
+
 ## Instalar la aplicación
 
 La tienda incluye un service worker, un manifest con iconos de 192×192 y 512×512, y un aviso de instalación en navegadores compatibles. La instalación requiere un origen seguro: usa producción con HTTPS, `http://localhost:5178` en el mismo equipo o configura los certificados locales anteriores para acceder desde otro dispositivo. En HTTP por IP el navegador no ofrecerá instalar la PWA.

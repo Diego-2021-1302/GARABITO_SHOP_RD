@@ -72,7 +72,7 @@ const Register: React.FC = () => {
     }
   };
 
-  const storeName = settings?.general.storeName || 'Garabito Shop';
+  const storeName = settings?.general?.storeName || 'Garabito Shop';
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-[#05070A] p-6 relative overflow-hidden font-poppins selection:bg-brand-primary/30 text-white">

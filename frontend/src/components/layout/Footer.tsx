@@ -5,11 +5,11 @@ import { useSettings } from '../../hooks/useSettings';
 const Footer: React.FC = () => {
   const { data: settings } = useSettings();
   
-  const storeName = settings?.general.storeName || 'Garabito Shop RD';
-  const slogan = settings?.general.slogan || 'Tu tienda de tecnología de confianza en Santo Domingo. Gadgets, celulares, laptops, televisores y más. Envíos rápidos y seguros en todo el Distrito Nacional y alrededores.';
-  const contactEmail = settings?.general.contactEmail || 'info@garabitoshop.do';
-  const supportPhone = settings?.general.supportPhone || '(809) 555-0192';
-  const logo = settings?.general.logoDark || '/logo.png';
+  const storeName = settings?.general?.storeName || 'Garabito Shop RD';
+  const slogan = settings?.general?.slogan || 'Tu tienda de tecnología de confianza en Santo Domingo. Gadgets, celulares, laptops, televisores y más. Envíos rápidos y seguros en todo el Distrito Nacional y alrededores.';
+  const contactEmail = settings?.general?.contactEmail || 'info@garabitoshop.do';
+  const supportPhone = settings?.general?.supportPhone || '(809) 555-0192';
+  const logo = settings?.general?.logoDark || '/logo.png';
 
   return (
     <footer className="bg-light-surface dark:bg-dark-surface pt-20 pb-10 border-t border-light-border dark:border-white/5 transition-colors duration-500">

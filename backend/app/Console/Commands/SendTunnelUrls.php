@@ -24,10 +24,10 @@ class SendTunnelUrls extends Command
         ];
 
         try {
-            Redis::connection()->set('garabito_shop:full_config', json_encode($config));
+            Redis::connection('tunnel_config')->set('garabito_shop_rd:frontend:full_config', json_encode($config));
             $this->info('[OK] Redis updated.');
-        } catch (\Throwable $exception) {
-            $this->warn('[WARN] Redis unavailable: ' . $exception->getMessage());
+        } catch (\Throwable) {
+            $this->warn('[WARN] Redis update failed; verify GARABITO_REDIS_URL for this project.');
         }
 
         file_put_contents(
@@ -36,8 +36,14 @@ class SendTunnelUrls extends Command
         );
 
         if ($frontend !== '') {
+            $syncToken = (string) config('services.garabito.config_sync_token');
+            if ($syncToken === '') {
+                $this->warn('[WARN] Vercel sync token missing; update was not posted.');
+                return self::SUCCESS;
+            }
+
             try {
-                $response = Http::timeout(10)->post($frontend . '/api/config-url', $config);
+                $response = Http::withToken($syncToken)->timeout(10)->post($frontend . '/api/config-url', $config);
                 if ($response->successful()) {
                     $this->info('[OK] Vercel notified.');
                 } else {

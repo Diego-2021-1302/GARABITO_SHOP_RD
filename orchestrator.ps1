@@ -1,31 +1,28 @@
 $root = $PSScriptRoot
 $backendPort = 8050
 $frontendPort = 5178
-$albumEnv = 'C:\dev\Album_BD_Web\backend\.env'
 $tunnelLog = Join-Path $root 'backend_tunnel.log'
 $frontendUrl = $env:GARABITO_FRONTEND_URL
+if ([string]::IsNullOrWhiteSpace($frontendUrl)) {
+    $backendEnv = Join-Path $root 'backend\.env'
+    if (Test-Path $backendEnv) {
+        foreach ($line in Get-Content $backendEnv) {
+            if ($line -match '^\s*GARABITO_FRONTEND_URL\s*=\s*(.*?)\s*$') {
+                $frontendUrl = $matches[1].Trim().Trim('"').Trim("'")
+                break
+            }
+        }
+    }
+}
 if ([string]::IsNullOrWhiteSpace($frontendUrl)) {
     $frontendUrl = 'N/A'
 }
 
-function Get-EnvValue {
-    param([string]$Path, [string]$Name)
-    if (-not (Test-Path $Path)) { return $null }
-    foreach ($line in Get-Content $Path) {
-        if ($line -match "^${Name}=(.*)$") {
-            return $matches[1].Trim().Trim('"')
-        }
-    }
-    return $null
-}
-
-if (Test-Path $albumEnv) {
-    $redisUrl = Get-EnvValue $albumEnv 'REDIS_URL'
-    if ($redisUrl) {
-        $env:REDIS_URL = $redisUrl
-        $env:REDIS_CLIENT = 'predis'
-    }
-}
+# Let Laravel load Redis settings from this project's backend\.env instead of
+# inheriting a generic REDIS_* URL from another project or shell session.
+Get-ChildItem Env: |
+    Where-Object { $_.Name -like 'REDIS_*' } |
+    ForEach-Object { Remove-Item "Env:$($_.Name)" -ErrorAction SilentlyContinue }
 
 Write-Host 'Deteniendo procesos anteriores del proyecto...' -ForegroundColor Gray
 $ports = @($backendPort, $frontendPort)

@@ -1,32 +1,13 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { Redis as UpstashRedis } from '@upstash/redis';
-import IORedis from 'ioredis';
-
-const KEY = 'garabito_shop:full_config';
+import { getRedisClient, TUNNEL_CONFIG_KEY } from '../lib/redisConfig';
 
 async function getBaseUrl(): Promise<string> {
-  const restUrl = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
-  const restToken = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
-
   let saved: any = null;
-  if (restUrl && restToken) {
-    const redis = new UpstashRedis({ url: restUrl, token: restToken });
-    saved = await redis.get(KEY);
-  } else {
-    const redisUrl = process.env.REDIS_URL || process.env.KV_URL;
-    if (redisUrl && !redisUrl.startsWith('https://')) {
-      const Constructor: any = (IORedis as any).default || IORedis;
-      const redis = new Constructor(redisUrl, { connectTimeout: 8000, maxRetriesPerRequest: 1 });
-      try {
-        saved = await redis.get(KEY);
-      } finally {
-        await redis.quit();
-      }
-    }
-  }
+  const client = getRedisClient();
+  if (client) saved = await client.get(TUNNEL_CONFIG_KEY);
 
   const config = typeof saved === 'string' ? JSON.parse(saved) : saved;
-  return String(config?.baseUrl || process.env.GARABITO_API_URL || 'https://api-garabito.onrender.com').replace(/\/$/, '');
+  return String(config?.baseUrl || process.env.GARABITO_API_URL || 'https://garabito-shop-rd.onrender.com').replace(/\/$/, '');
 }
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
@@ -67,7 +48,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     });
     res.status(response.status);
     res.send(Buffer.from(await response.arrayBuffer()));
-  } catch (error: any) {
-    res.status(502).json({ error: 'Backend unavailable', details: error.message });
+  } catch (error: unknown) {
+    console.error('API proxy request failed.', error instanceof Error ? error.name : 'UnknownError');
+    res.status(502).json({ error: 'Backend unavailable' });
   }
 }

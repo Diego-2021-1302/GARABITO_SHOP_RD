@@ -137,7 +137,7 @@ const UserPayment: React.FC = () => {
                 Cuentas Bancarias para Transferencia
               </h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {settings?.general.bankAccounts.map((bank: any) => (
+                {settings?.general?.bankAccounts?.map((bank: any) => (
                   <div key={bank.id} className="bg-light-surface dark:bg-white/[0.04] rounded-[2rem] p-8 hover:bg-light-border dark:hover:bg-white/[0.08] transition-all group relative overflow-hidden border border-light-border dark:border-white/5 shadow-glass-light dark:shadow-inner">
                     <div className="flex justify-between items-start mb-6 relative z-10">
                       <div className="flex items-center gap-3">

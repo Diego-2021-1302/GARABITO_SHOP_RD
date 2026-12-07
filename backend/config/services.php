@@ -35,4 +35,8 @@ return [
         ],
     ],
 
+    'garabito' => [
+        'config_sync_token' => env('GARABITO_CONFIG_SYNC_TOKEN'),
+    ],
+
 ];

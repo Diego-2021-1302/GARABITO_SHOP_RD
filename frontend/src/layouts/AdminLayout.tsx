@@ -39,7 +39,7 @@ const AdminLayout: React.FC = () => {
     navigate('/login');
   };
 
-  const storeName = settings?.general.storeName || 'Garabito Shop';
+  const storeName = settings?.general?.storeName || 'Garabito Shop';
 
   useEffect(() => {
     const handleResize = () => {

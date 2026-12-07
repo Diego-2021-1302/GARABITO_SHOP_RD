@@ -1,5 +1,6 @@
 import axios from 'axios';
 import { useAuthStore } from '../store/useAuthStore';
+import { getPersistedApiBaseUrl } from '../config/apiConfig';
 
 // VITE_API_URL debe definirse en tu archivo .env.production
 const baseURL = import.meta.env.VITE_API_URL || '/api';
@@ -16,6 +17,10 @@ const api = axios.create({
 
 // Interceptor de Peticiones: Adjunta el Token JWT
 api.interceptors.request.use((config) => {
+  const persistedBaseUrl = getPersistedApiBaseUrl();
+  if (persistedBaseUrl) {
+    config.baseURL = `${persistedBaseUrl.replace(/\/api\/?$/, '')}/api`;
+  }
   const token = useAuthStore.getState().token;
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
