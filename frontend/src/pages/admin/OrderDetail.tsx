@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import { useAdminOrderDetail, useUpdateOrderStatus } from '../../hooks/useOrders';
 import { useDrivers } from '../../hooks/useShipments';
+import { useSettings } from '../../hooks/useSettings';
 import { useNotificationStore } from '../../store/useNotificationStore';
 import { useAuthStore } from '../../store/useAuthStore';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -60,6 +61,7 @@ const AdminOrderDetail: React.FC = () => {
   
   const { data: order, isLoading, error } = useAdminOrderDetail(id);
   const { data: drivers } = useDrivers();
+  const { data: settings } = useSettings();
   const updateStatus = useUpdateOrderStatus();
   
   const [lastUpdateText, setLastUpdateText] = useState<string>('');
@@ -173,6 +175,10 @@ const AdminOrderDetail: React.FC = () => {
 
   const nextStatusValue = getNextStatus(order.status, order.payment_method);
   const isPaid = order.payment_status === 'completed';
+  const issuingBankName = typeof order.issuing_bank === 'string' ? order.issuing_bank.trim().toLowerCase() : '';
+  const issuingBankLogo = settings?.general?.bankAccounts?.find(
+    (bank) => bank.bankName.trim().toLowerCase() === issuingBankName,
+  )?.bankLogo;
 
   // Siguiente estado filtrado para el botón principal
   const filteredNextStatus = nextStatusValue;
@@ -264,7 +270,11 @@ const AdminOrderDetail: React.FC = () => {
                 Fecha: {order.proof_uploaded_at ? new Date(order.proof_uploaded_at).toLocaleString('es-DO') : 'No disponible'}
               </p>
               <div className="flex flex-wrap gap-4 mt-3">
-                <span className="text-[10px] font-black text-slate-500 uppercase">Banco: <span className="text-slate-800 dark:text-white">{order.issuing_bank}</span></span>
+                <span className="text-[10px] font-black text-slate-500 uppercase flex items-center gap-1.5">
+                  Banco:
+                  {issuingBankLogo && <img src={getAssetUrl(issuingBankLogo)} alt="" className="w-5 h-5 object-contain" />}
+                  <span className="text-slate-800 dark:text-white">{order.issuing_bank}</span>
+                </span>
                 <span className="text-[10px] font-black text-slate-500 uppercase">Monto: <span className="text-brand-primary">RD$ {Number(order.amount_paid).toLocaleString()}</span></span>
               </div>
             </div>
@@ -367,8 +377,11 @@ const AdminOrderDetail: React.FC = () => {
                 <div key={item.id} className="p-6 flex items-center gap-4">
                   <div className="w-20 h-20 bg-slate-100 dark:bg-white/5 rounded-2xl flex-shrink-0 overflow-hidden border border-slate-200/50 dark:border-white/5">
                     <img
-                      src={getAssetUrl(item.product?.images?.[0] || item.product?.image_url)}
+                      src={getAssetUrl(item.product)}
                       alt={item.product?.name}
+                      onError={(event) => {
+                        event.currentTarget.src = '/placeholder.svg';
+                      }}
                       className="w-full h-full object-cover"
                     />
                   </div>
@@ -573,7 +586,9 @@ const AdminOrderDetail: React.FC = () => {
                        >
                          <option value="">Selecciona un repartidor...</option>
                          {drivers?.map((driver: any) => (
-                           <option key={driver.id} value={driver.id}>{driver.name} ({driver.phone})</option>
+                           <option key={driver.id} value={driver.id}>
+                             {driver.name} ({driver.whatsapp || driver.phone || 'Sin WhatsApp'})
+                           </option>
                          ))}
                        </select>
                        <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />

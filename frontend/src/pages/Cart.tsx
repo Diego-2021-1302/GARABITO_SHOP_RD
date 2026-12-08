@@ -223,7 +223,7 @@ const Cart: React.FC = () => {
                   <div className="absolute -right-10 -top-10 w-40 h-40 bg-brand-primary/5 rounded-full blur-3xl group-hover:bg-brand-primary/10 transition-all" />
 
                   <div className="w-full sm:w-40 h-40 shrink-0 bg-slate-100 dark:bg-black/40 rounded-2xl sm:rounded-3xl border border-light-border dark:border-white/5 p-4 sm:p-6 flex items-center justify-center relative z-10 group-hover:border-brand-primary/30 transition-all">
-                    <img src={getAssetUrl(item.images?.[0])} alt={item.name} className="max-w-full max-h-full object-contain group-hover:scale-110 transition-transform duration-700 drop-shadow-[0_15px_30px_rgba(0,0,0,0.1)] dark:drop-shadow-[0_15px_30px_rgba(0,0,0,0.5)]" />
+                    <img src={getAssetUrl(item)} alt={item.name} className="max-w-full max-h-full object-contain group-hover:scale-110 transition-transform duration-700 drop-shadow-[0_15px_30px_rgba(0,0,0,0.1)] dark:drop-shadow-[0_15px_30px_rgba(0,0,0,0.5)]" />
                   </div>
                   
                   <div className="flex-1 flex flex-col justify-between relative z-10">

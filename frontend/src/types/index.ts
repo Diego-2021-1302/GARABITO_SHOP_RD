@@ -4,6 +4,8 @@ export interface User {
   name: string;
   email: string;
   phone: string;
+  whatsapp?: string | null;
+  profile_photo?: string | null;
   role: 'customer' | 'admin' | 'vendor' | 'driver' | 'staff';
   is_active: boolean;
   email_verified_at?: string;
@@ -164,6 +166,8 @@ export interface OrderItem {
 export interface Shipment {
   id: number;
   order_id: number;
+  driver_id?: number | null;
+  driver?: User | null;
   tracking_number?: string;
   carrier?: string;
   status: 'pending' | 'shipped' | 'in_transit' | 'out_for_delivery' | 'delivered' | 'failed';

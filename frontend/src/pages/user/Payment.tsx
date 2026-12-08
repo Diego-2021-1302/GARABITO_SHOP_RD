@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
@@ -20,6 +20,9 @@ import { useOrderDetail, useUploadPaymentProof } from '../../hooks/useOrders';
 import { useSettings } from '../../hooks/useSettings';
 import { useNotificationStore } from '../../store/useNotificationStore';
 import { getAssetUrl } from '../../utils/asset';
+import { optimizePaymentProof } from '../../utils/optimizePaymentProof';
+
+const MAX_PAYMENT_PROOF_SIZE = 10 * 1024 * 1024;
 
 const UserPayment: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -30,6 +33,9 @@ const UserPayment: React.FC = () => {
   const uploadProof = useUploadPaymentProof();
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [filePreview, setFilePreview] = useState<string | null>(null);
+  const [selectedProof, setSelectedProof] = useState<File | null>(null);
+  const [isOptimizingProof, setIsOptimizingProof] = useState(false);
+  const proofSelectionId = useRef(0);
 
   useEffect(() => {
     if (order && !['pendiente_pago', 'pending', 'awaiting_payment'].includes(order.status)) {
@@ -38,18 +44,63 @@ const UserPayment: React.FC = () => {
     }
   }, [order, id, navigate, addNotification]);
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      if (file.type.startsWith('image/')) {
-        const reader = new FileReader();
-        reader.onloadend = () => {
-          setFilePreview(reader.result as string);
-        };
-        reader.readAsDataURL(file);
-      } else {
-        setFilePreview('pdf');
+    const input = e.currentTarget;
+    const selectionId = ++proofSelectionId.current;
+    setSelectedProof(null);
+    setFilePreview(null);
+
+    if (!file) {
+      setIsOptimizingProof(false);
+      return;
+    }
+
+    const isImage = ['image/jpeg', 'image/png', 'image/webp'].includes(file.type);
+    if (!isImage && file.type !== 'application/pdf') {
+      addNotification('error', 'Selecciona una imagen JPG, PNG, WEBP o un archivo PDF.');
+      input.value = '';
+      setIsOptimizingProof(false);
+      return;
+    }
+
+    setIsOptimizingProof(isImage);
+    try {
+      let preparedFile = file;
+      if (isImage) {
+        try {
+          preparedFile = await optimizePaymentProof(file);
+        } catch (error: unknown) {
+          if (selectionId === proofSelectionId.current) {
+            console.warn('Payment proof image optimization failed.', error);
+            addNotification('info', 'No se pudo optimizar la imagen; se conservará el archivo original.');
+          }
+        }
       }
+
+      if (selectionId !== proofSelectionId.current) return;
+      if (preparedFile.size > MAX_PAYMENT_PROOF_SIZE) {
+        addNotification('error', 'El comprobante no puede superar los 10 MB.');
+        input.value = '';
+        return;
+      }
+
+      setSelectedProof(preparedFile);
+      if (preparedFile.type === 'application/pdf') {
+        setFilePreview('pdf');
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        if (selectionId === proofSelectionId.current && typeof reader.result === 'string') {
+          setFilePreview(reader.result);
+        }
+      };
+      reader.onerror = () => addNotification('error', 'No se pudo preparar la vista previa del comprobante.');
+      reader.readAsDataURL(preparedFile);
+    } finally {
+      if (selectionId === proofSelectionId.current) setIsOptimizingProof(false);
     }
   };
 
@@ -183,13 +234,14 @@ const UserPayment: React.FC = () => {
                 onSubmit={async (e) => {
                   e.preventDefault();
                   const formData = new FormData(e.currentTarget);
-                  const file = (formData.get('proof') as File);
-                  if (!file || file.size === 0) return addNotification('error', 'El comprobante es obligatorio');
+                  if (!selectedProof || selectedProof.size === 0) {
+                    return addNotification('error', 'El comprobante es obligatorio');
+                  }
 
                   try {
                     await uploadProof.mutateAsync({
                       id: order.id,
-                      file,
+                      file: selectedProof,
                       amount_paid: order.total,
                       issuing_bank: formData.get('issuing_bank') as string,
                       confirm_owner: formData.get('confirm_owner') === 'on'
@@ -223,7 +275,7 @@ const UserPayment: React.FC = () => {
                          name="proof"
                          type="file"
                          required
-                         accept="image/*,.pdf"
+                         accept="image/jpeg,image/png,image/webp,.pdf"
                          onChange={handleFileChange}
                          className="absolute inset-0 w-full h-full opacity-0 z-20 cursor-pointer"
                        />
@@ -259,10 +311,21 @@ const UserPayment: React.FC = () => {
 
                 <button
                   type="submit"
-                  disabled={uploadProof.isPending}
+                  disabled={uploadProof.isPending || isOptimizingProof || !selectedProof}
                   className="shimmer-btn w-full py-7 bg-brand-primary text-white rounded-[2rem] font-black text-xs uppercase tracking-[0.4em] shadow-blue hover:scale-[1.01] active:scale-0.98 transition-all disabled:opacity-50 flex items-center justify-center gap-4"
                 >
-                  {uploadProof.isPending ? <Loader2 className="w-5 h-5 animate-spin" /> : <><CheckCircle2 className="w-6 h-6" /> Enviar Comprobante</>}
+                  {isOptimizingProof ? (
+                    <><Loader2 className="w-5 h-5 animate-spin" /> Preparando imagen...</>
+                  ) : uploadProof.isPending ? (
+                    <>
+                      <Loader2 className="w-5 h-5 animate-spin" />
+                      {uploadProof.uploadProgress >= 100
+                        ? 'Procesando comprobante...'
+                        : `Subiendo ${uploadProof.uploadProgress}%`}
+                    </>
+                  ) : (
+                    <><CheckCircle2 className="w-6 h-6" /> Enviar Comprobante</>
+                  )}
                 </button>
               </form>
             </section>
@@ -284,7 +347,7 @@ const UserPayment: React.FC = () => {
                 {order.items?.map((item: any) => (
                   <div key={item.id} className="flex gap-5 group/item">
                     <div className="w-16 h-20 rounded-2xl bg-slate-100 dark:bg-[#0B0F1A] overflow-hidden shrink-0 border border-light-border dark:border-white/5 shadow-inner">
-                      <img src={getAssetUrl(item.product?.images?.[0] || item.product?.image_url)} alt="" className="w-full h-full object-cover group-hover/item:scale-110 transition-transform duration-500" />
+                      <img src={getAssetUrl(item.product)} alt="" className="w-full h-full object-cover group-hover/item:scale-110 transition-transform duration-500" />
                     </div>
                     <div className="flex-1 min-w-0 flex flex-col justify-center">
                       <p className="text-[11px] font-black text-light-text dark:text-white uppercase truncate tracking-tight">{item.product?.name}</p>

@@ -79,7 +79,7 @@ const ProductCard: React.FC<ProductCardProps> = ({ product, showActions = true }
       <div className="relative aspect-square w-full overflow-hidden bg-slate-50 p-3 dark:bg-white/[0.02] sm:p-6">
         <div className={`w-full h-full flex items-center justify-center transition-transform duration-700 ${isHovered ? 'scale-110' : 'scale-100'}`}>
           <img
-            src={getAssetUrl(product.images?.[0])}
+            src={getAssetUrl(product)}
             alt={product.name}
             className="max-w-[90%] max-h-[90%] object-contain drop-shadow-soft dark:drop-shadow-[0_10px_20px_rgba(0,0,0,0.5)]"
           />

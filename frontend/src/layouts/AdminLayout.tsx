@@ -19,12 +19,14 @@ import {
   ClipboardList,
   Award,
   Wallet,
-  MessageSquare
+  MessageSquare,
+  Bell
 } from 'lucide-react';
 import { useAuthStore } from '../store/useAuthStore';
 import { useSettings } from '../hooks/useSettings';
 import { motion, AnimatePresence } from 'framer-motion';
 import ThemeToggle from '../components/common/ThemeToggle';
+import { useUnreadMessageCount } from '../hooks/useUnreadMessageCount';
 
 const AdminLayout: React.FC = () => {
   const [isMobile, setIsMobile] = useState(() => window.innerWidth < 1024);
@@ -33,6 +35,7 @@ const AdminLayout: React.FC = () => {
   const { data: settings } = useSettings();
   const location = useLocation();
   const navigate = useNavigate();
+  const { data: unreadMessageCount = 0 } = useUnreadMessageCount();
 
   const handleLogout = () => {
     logout();
@@ -252,6 +255,18 @@ const AdminLayout: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-4">
+            <Link
+              to="/admin/mensajeria"
+              aria-label={unreadMessageCount > 0 ? `${unreadMessageCount} mensajes sin leer` : 'Mensajería'}
+              className="relative rounded-xl p-2 text-slate-500 transition-colors hover:text-brand-primary dark:text-slate-400"
+            >
+              <Bell className="h-5 w-5" />
+              {unreadMessageCount > 0 && (
+                <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[9px] font-black text-white">
+                  {unreadMessageCount > 9 ? '9+' : unreadMessageCount}
+                </span>
+              )}
+            </Link>
             <ThemeToggle />
           </div>
         </header>

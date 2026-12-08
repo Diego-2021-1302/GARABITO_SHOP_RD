@@ -151,7 +151,7 @@ const UserOrders: React.FC = () => {
                 <div className="flex -space-x-3 overflow-hidden">
                   {order.items?.slice(0, 5).map((item: any, i: number) => (
                     <div key={i} className="w-12 h-12 rounded-lg border-2 border-white dark:border-[#0B0F1A] bg-slate-100 overflow-hidden shadow-sm">
-                      <img src={getAssetUrl(item.product?.images?.[0]?.image_url || item.product?.image_url)} alt="" className="w-full h-full object-cover" />
+                      <img src={getAssetUrl(item.product)} alt="" className="w-full h-full object-cover" />
                     </div>
                   ))}
                   {order.items?.length > 5 && (

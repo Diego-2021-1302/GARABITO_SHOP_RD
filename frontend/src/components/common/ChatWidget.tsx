@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { MessageCircle, X, Send, Bot, Phone, Zap, Lock, Loader2 } from 'lucide-react';
+import { MessageCircle, X, Send, Bot, Phone, Zap, Lock, Loader2, Check, CheckCheck } from 'lucide-react';
 import { WhatsAppService } from '../../services/WhatsAppService';
 import { useAuthStore } from '../../store/useAuthStore';
 import { useSettings } from '../../hooks/useSettings';
@@ -125,15 +125,31 @@ const ChatWidget: React.FC = () => {
                   )}
                   {messages.map((msg) => (
                     <div key={msg.id} className={`flex ${msg.sender_type === 'user' ? 'justify-end' : 'justify-start'}`}>
-                      <div className={`max-w-[80%] p-4 rounded-2xl text-sm ${
-                        msg.sender_type === 'user' 
+                      <div className={`max-w-[80%] ${
+                        msg.sender_type === 'user'
+                          ? 'text-right'
+                          : 'text-left'
+                      }`}>
+                        {msg.sender_type === 'admin' && (
+                          <p className="mb-1 px-2 text-[9px] font-bold uppercase tracking-wider text-gray-500">
+                            {msg.admin?.role === 'staff' ? 'Personal' : 'Administrador'} · {msg.admin?.name || 'Equipo de soporte'}
+                          </p>
+                        )}
+                        <div className={`p-4 rounded-2xl text-sm ${
+                        msg.sender_type === 'user'
                           ? 'bg-brand-primary text-white rounded-tr-none' 
                           : 'bg-gray-100 dark:bg-gray-800 text-gray-800 dark:text-gray-200 rounded-tl-none'
                       }`}>
                         <p>{msg.content}</p>
-                        <p className={`text-[10px] mt-1 opacity-50 ${msg.sender_type === 'user' ? 'text-right' : 'text-left'}`}>
-                          {new Date(msg.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                        </p>
+                        <div className={`mt-1 flex items-center gap-1 opacity-60 ${msg.sender_type === 'user' ? 'justify-end' : 'justify-start'}`}>
+                          <p className="text-[10px]">
+                            {new Date(msg.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                          </p>
+                          {msg.sender_type === 'user' && (msg.is_read
+                            ? <CheckCheck className="h-3 w-3 text-sky-400" aria-label="Visto por el equipo" />
+                            : <Check className="h-3 w-3" aria-label="Entregado" />)}
+                        </div>
+                        </div>
                       </div>
                     </div>
                   ))}

@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Search, X, TrendingUp, History, Clock, ArrowRight, Mic, Camera } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useProducts } from '../../hooks/useProducts';
+import { getAssetUrl } from '../../utils/asset';
 
 interface SearchOverlayProps {
   isOpen: boolean;
@@ -100,7 +101,7 @@ const SearchOverlay: React.FC<SearchOverlayProps> = ({ isOpen, onClose }) => {
                         className="flex items-center gap-4 p-4 bg-gray-50/50 dark:bg-gray-800/30 hover:bg-white dark:hover:bg-gray-800 border border-transparent hover:border-brand-primary/20 rounded-[2rem] text-left transition-all group"
                       >
                         <div className="w-16 h-16 rounded-xl overflow-hidden bg-white shrink-0">
-                          <img src={product.images[0] || 'https://via.placeholder.com/150'} alt="" className="w-full h-full object-cover" />
+                          <img src={getAssetUrl(product)} alt="" className="w-full h-full object-cover" />
                         </div>
                         <div className="flex-1 min-w-0">
                           <h4 className="font-bold text-sm line-clamp-1">{product.name}</h4>

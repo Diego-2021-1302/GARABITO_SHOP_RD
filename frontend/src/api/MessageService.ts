@@ -8,9 +8,14 @@ export interface Message {
     sender_type: 'user' | 'admin';
     is_read: boolean;
     created_at: string;
-    admin?: {
-        name: string;
-    };
+    admin?: MessageParticipant | null;
+    user?: MessageParticipant | null;
+}
+
+export interface MessageParticipant {
+    id: number;
+    name: string;
+    role?: string;
 }
 
 export interface Conversation {
@@ -22,13 +27,22 @@ export interface Conversation {
     unread_count: number;
 }
 
+export interface CustomerSearchResult {
+    id: number;
+    name: string;
+    email: string;
+}
+
 const MessageService = {
     // Client methods
     getUserMessages: () => api.get<Message[]>('/messages'),
     sendMessageAsUser: (content: string) => api.post<Message>('/messages', { content }),
+    getUserUnreadCount: () => api.get<{ count: number }>('/messages/unread-count'),
 
     // Admin methods
     getAdminConversations: () => api.get<Conversation[]>('/admin/messages/conversations'),
+    searchCustomers: (search: string) => api.get<CustomerSearchResult[]>('/admin/messages/customers', { params: { search } }),
+    getAdminUnreadCount: () => api.get<{ count: number }>('/admin/messages/unread-count'),
     getAdminMessagesWithUser: (userId: number) => api.get<Message[]>(`/admin/messages/user/${userId}`),
     sendMessageAsAdmin: (userId: number, content: string) => api.post<Message>(`/admin/messages/user/${userId}`, { content }),
 };

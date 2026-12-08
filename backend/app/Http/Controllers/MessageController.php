@@ -14,17 +14,33 @@ class MessageController extends Controller
      */
     public function getUserMessages()
     {
+        Message::where('user_id', Auth::id())
+            ->where('sender_type', 'admin')
+            ->where('is_read', false)
+            ->update(['is_read' => true]);
+
         $messages = Message::where('user_id', Auth::id())
             ->with(['admin'])
             ->orderBy('created_at', 'asc')
             ->get();
 
-        // Mark as read when client views them
-        Message::where('user_id', Auth::id())
-            ->where('sender_type', 'admin')
-            ->update(['is_read' => true]);
-
         return response()->json($messages);
+    }
+
+    public function unreadCount()
+    {
+        $user = Auth::user();
+        $query = Message::where('is_read', false);
+
+        if ($user->role === User::ROLE_CUSTOMER) {
+            $query->where('user_id', $user->id)->where('sender_type', 'admin');
+        } elseif (in_array($user->role, [User::ROLE_ADMIN, User::ROLE_STAFF], true)) {
+            $query->where('sender_type', 'user');
+        } else {
+            return response()->json(['count' => 0]);
+        }
+
+        return response()->json(['count' => $query->count()]);
     }
 
     /**
@@ -79,20 +95,43 @@ class MessageController extends Controller
         return response()->json($conversations);
     }
 
+    public function searchCustomers(Request $request)
+    {
+        $validated = $request->validate([
+            'search' => 'required|string|min:2|max:100',
+        ]);
+        $search = trim($validated['search']);
+
+        $customers = User::query()
+            ->where('role', User::ROLE_CUSTOMER)
+            ->where(function ($query) use ($search) {
+                $query->where('name', 'like', "%{$search}%")
+                    ->orWhere('email', 'like', "%{$search}%");
+            })
+            ->select(['id', 'name', 'email'])
+            ->orderBy('name')
+            ->limit(10)
+            ->get();
+
+        return response()->json($customers);
+    }
+
     /**
      * Get messages with a specific user for Admin
      */
     public function getAdminMessagesWithUser($userId)
     {
+        $customer = User::where('role', User::ROLE_CUSTOMER)->findOrFail($userId);
+
+        Message::where('user_id', $customer->id)
+            ->where('sender_type', 'user')
+            ->where('is_read', false)
+            ->update(['is_read' => true]);
+
         $messages = Message::where('user_id', $userId)
             ->with(['user', 'admin'])
             ->orderBy('created_at', 'asc')
             ->get();
-
-        // Mark as read when admin views them
-        Message::where('user_id', $userId)
-            ->where('sender_type', 'user')
-            ->update(['is_read' => true]);
 
         return response()->json($messages);
     }
@@ -102,18 +141,19 @@ class MessageController extends Controller
      */
     public function sendMessageAsAdmin(Request $request, $userId)
     {
+        $customer = User::where('role', User::ROLE_CUSTOMER)->findOrFail($userId);
         $request->validate([
-            'content' => 'required|string',
+            'content' => 'required|string|max:10000',
         ]);
 
         $message = Message::create([
-            'user_id' => $userId,
+            'user_id' => $customer->id,
             'admin_id' => Auth::id(),
             'content' => $request->content,
             'sender_type' => 'admin',
             'is_read' => false,
         ]);
 
-        return response()->json($message, 201);
+        return response()->json($message->load(['admin', 'user']), 201);
     }
 }

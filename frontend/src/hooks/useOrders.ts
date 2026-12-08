@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '../api/axios';
 import { useNotificationStore } from '../store/useNotificationStore';
@@ -49,8 +50,9 @@ export const useCancelOrder = () => {
 export const useUploadPaymentProof = () => {
   const queryClient = useQueryClient();
   const addNotification = useNotificationStore(state => state.addNotification);
+  const [uploadProgress, setUploadProgress] = useState(0);
 
-  return useMutation({
+  const mutation = useMutation({
     mutationFn: async ({ id, file, amount_paid, issuing_bank, transaction_reference, confirm_owner }: any) => {
       const formData = new FormData();
       formData.append('proof', file);
@@ -59,23 +61,33 @@ export const useUploadPaymentProof = () => {
       formData.append('transaction_reference', transaction_reference);
       formData.append('confirm_owner', confirm_owner ? '1' : '0');
 
+      setUploadProgress(0);
       const { data } = await api.post(`/orders/${id}/upload-proof`, formData, {
         headers: {
           'Content-Type': 'multipart/form-data',
+        },
+        onUploadProgress: (event) => {
+          if (event.total) {
+            setUploadProgress(Math.min(100, Math.round((event.loaded / event.total) * 100)));
+          }
         },
       });
       return data;
     },
     onSuccess: (data, variables) => {
+      setUploadProgress(100);
       queryClient.invalidateQueries({ queryKey: ['user', 'orders', variables.id] });
       queryClient.invalidateQueries({ queryKey: ['admin', 'orders', variables.id] });
       queryClient.invalidateQueries({ queryKey: ['admin', 'orders'] });
       addNotification('success', 'Comprobante enviado. El administrador revisará tu pago.');
     },
     onError: (error: any) => {
+      setUploadProgress(0);
       addNotification('error', error.response?.data?.message || 'Error al subir el comprobante.');
     }
   });
+
+  return { ...mutation, uploadProgress };
 };
 
 export const useMarkAsDelivered = () => {

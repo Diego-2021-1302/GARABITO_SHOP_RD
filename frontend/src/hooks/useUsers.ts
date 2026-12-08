@@ -14,8 +14,10 @@ export const useAdminUsers = (params?: any) => {
 export const useCreateUser = () => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (userData: any) => {
-      const { data } = await api.post('/admin/users', userData);
+    mutationFn: async (userData: FormData) => {
+      const { data } = await api.post('/admin/users', userData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
       return data;
     },
     onSuccess: () => {
@@ -27,8 +29,10 @@ export const useCreateUser = () => {
 export const useUpdateUser = () => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async ({ id, data }: { id: string | number; data: any }) => {
-      const { data: responseData } = await api.put(`/admin/users/${id}`, data);
+    mutationFn: async ({ id, data }: { id: string | number; data: FormData }) => {
+      const { data: responseData } = await api.post(`/admin/users/${id}`, data, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
       return responseData;
     },
     onSuccess: () => {

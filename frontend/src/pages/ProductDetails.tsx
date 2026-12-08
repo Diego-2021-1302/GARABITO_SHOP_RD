@@ -150,7 +150,7 @@ const ProductDetails: React.FC = () => {
               className="aspect-square bg-light-surface dark:bg-dark-surface rounded-[3rem] border border-light-border dark:border-white/5 flex items-center justify-center p-12 relative overflow-hidden group"
             >
               <img 
-                src={getAssetUrl(product.images[activeImage])}
+                src={getAssetUrl(product.images?.[activeImage] ?? product)}
                 alt={product.name} 
                 className="w-full h-full object-contain transition-transform duration-700 group-hover:scale-110"
               />

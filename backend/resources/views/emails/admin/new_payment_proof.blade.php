@@ -28,8 +28,7 @@
 
         @if($order->payment_proof)
         <div style="margin-top: 20px; text-align: center;">
-            <p><strong>Vista previa del comprobante:</strong></p>
-            <img src="{{ $order->payment_proof }}" style="max-width: 100%; border-radius: 10px; border: 1px solid #ddd;" alt="Comprobante de Pago">
+            <p><a href="{{ $order->payment_proof }}">Abrir comprobante de pago</a></p>
         </div>
         @endif
 

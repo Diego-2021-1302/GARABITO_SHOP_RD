@@ -87,6 +87,7 @@ class OrderController extends Controller
     {
         $order = Order::with([
             'items.product.primaryImage',
+            'items.product.images',
             'shippingAddress',
             'billingAddress',
             'user',
@@ -240,9 +241,6 @@ class OrderController extends Controller
             'proof_uploaded_at' => now(),
         ]);
 
-        // Descontar stock automáticamente al subir comprobante
-        $this->inventoryService->finalizeOrderStockExit($order);
-
         OrderStatusHistory::create([
             'order_id' => $order->id,
             'status' => Order::STATUS_PROOF_SUBMITTED,
@@ -250,17 +248,34 @@ class OrderController extends Controller
             'user_id' => Auth::id(),
         ]);
 
-        // Notificar administradores
-        try {
-            $admins = \App\Models\User::where('role', \App\Models\User::ROLE_ADMIN)->get();
-            if ($admins->isEmpty()) {
-                Log::warning('No se encontraron administradores para notificar nuevo comprobante.');
-            }
-            foreach ($admins as $admin) {
-                Mail::to($admin->email)->send(new AdminNewPaymentProof($order->load('user')));
-            }
-        } catch (\Exception $e) {
-            Log::error('Error enviando notificación a admin (comprobante): ' . $e->getMessage());
+        $adminEmails = \App\Models\User::where('role', \App\Models\User::ROLE_ADMIN)
+            ->whereNotNull('email')
+            ->pluck('email')
+            ->all();
+
+        if (empty($adminEmails)) {
+            Log::warning('No se encontraron administradores para notificar nuevo comprobante.');
+        } else {
+            $orderId = $order->id;
+            dispatch(function () use ($adminEmails, $orderId) {
+                try {
+                    $notificationOrder = Order::with('user')->find($orderId);
+                    if (!$notificationOrder) {
+                        Log::warning('No se pudo notificar el comprobante: pedido no encontrado.', [
+                            'order_id' => $orderId,
+                        ]);
+                        return;
+                    }
+
+                    foreach ($adminEmails as $adminEmail) {
+                        Mail::to($adminEmail)->send(new AdminNewPaymentProof($notificationOrder));
+                    }
+                } catch (\Throwable $e) {
+                    Log::error('Error enviando notificación a admin (comprobante): ' . $e->getMessage(), [
+                        'order_id' => $orderId,
+                    ]);
+                }
+            })->afterResponse();
         }
 
         return response()->json([
@@ -365,15 +380,14 @@ class OrderController extends Controller
                 case Order::STATUS_ON_WAY:
                     $order->shipped_at = now();
                     // Asignar repartidor
-                    $driverId = $validated['driver_id'] ?? null;
-                    $order->shipment()->updateOrCreate(
-                        ['order_id' => $order->id],
-                        [
-                            'driver_id' => $driverId,
-                            'status' => 'in_transit',
-                            'shipped_date' => now()
-                        ]
-                    );
+                    $shipmentData = [
+                        'status' => 'in_transit',
+                        'shipped_date' => now(),
+                    ];
+                    if (array_key_exists('driver_id', $validated)) {
+                        $shipmentData['driver_id'] = $validated['driver_id'];
+                    }
+                    $order->shipment()->updateOrCreate(['order_id' => $order->id], $shipmentData);
                     break;
 
                 case Order::STATUS_DELIVERED:

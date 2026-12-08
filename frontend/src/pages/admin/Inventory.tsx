@@ -269,7 +269,7 @@ const AdminInventory: React.FC = () => {
                   >
                     <div className="flex items-start gap-3">
                       <div className="h-14 w-14 shrink-0 overflow-hidden rounded-xl border border-slate-100 bg-slate-100 dark:border-white/10 dark:bg-white/5">
-                        <img src={getAssetUrl(product.images?.[0])} alt="" className="h-full w-full object-cover" />
+                        <img src={getAssetUrl(product)} alt="" className="h-full w-full object-cover" />
                       </div>
                       <div className="min-w-0 flex-1">
                         <h2 className="break-words text-sm font-bold text-slate-800 dark:text-white">{product.name}</h2>
@@ -334,7 +334,7 @@ const AdminInventory: React.FC = () => {
                             <td className="px-8 py-6">
                                 <div className="flex items-center gap-4">
                                     <div className="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-white/5 overflow-hidden border border-slate-100 dark:border-white/10 shrink-0">
-                                        <img src={getAssetUrl(product.images?.[0])} alt="" className="w-full h-full object-cover" />
+                                        <img src={getAssetUrl(product)} alt="" className="w-full h-full object-cover" />
                                     </div>
                                     <div className="flex flex-col">
                                         <span className="font-black text-slate-800 dark:text-white uppercase tracking-tight">{product.name}</span>
@@ -612,7 +612,7 @@ const AdminInventory: React.FC = () => {
                   <div key={p.id} className="group rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-all hover:border-brand-primary/20 dark:border-white/5 dark:bg-white/[0.02] sm:rounded-[28px] sm:p-5">
                     <div className="flex gap-4 mb-4">
                       <div className="w-16 h-16 rounded-2xl bg-slate-50 dark:bg-white/5 border border-slate-100 dark:border-white/5 overflow-hidden shrink-0">
-                        <img src={getAssetUrl(p.images?.[0])} className="w-full h-full object-cover" alt="" />
+                        <img src={getAssetUrl(p)} className="w-full h-full object-cover" alt="" />
                       </div>
                       <div className="flex-1 min-w-0">
                         <h4 className="text-sm font-black text-slate-800 dark:text-white uppercase truncate tracking-tight">{p.name}</h4>

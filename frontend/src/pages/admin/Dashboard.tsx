@@ -11,6 +11,7 @@ import { useActiveShipments } from '../../hooks/useShipments';
 import { useAuthStore } from '../../store/useAuthStore';
 import { Link } from 'react-router-dom';
 import DriverTracking from '../../components/common/DriverTracking';
+import ShipmentProductsPreview from '../../components/common/ShipmentProductsPreview';
 import { Truck } from 'lucide-react';
 
 const AdminDashboard: React.FC = () => {
@@ -120,6 +121,7 @@ const AdminDashboard: React.FC = () => {
                     </div>
                     <Link to={`/admin/pedidos/${shipment.order_id}`} className="text-[10px] font-black text-brand-primary uppercase hover:underline">Ver Detalle</Link>
                   </div>
+                  <ShipmentProductsPreview items={shipment.order?.items} className="px-4" />
                   <DriverTracking shipmentId={shipment.id} orderNumber={shipment.order?.order_number} />
                 </div>
               ))}

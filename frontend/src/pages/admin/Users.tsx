@@ -1,9 +1,11 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Search,
   Plus,
   Mail,
   User as UserIcon,
+  Camera,
+  MessageCircle,
   Shield,
   Trash2,
   Edit2,
@@ -17,6 +19,7 @@ import { useAdminUsers, useCreateUser, useUpdateUser, useDeleteUser } from '../.
 import { useNotificationStore } from '../../store/useNotificationStore';
 import SEO from '../../components/common/SEO';
 import { motion, AnimatePresence } from 'framer-motion';
+import { getAssetUrl } from '../../utils/asset';
 
 const permissionsList = [
   { id: 'dashboard', label: 'Dashboard', desc: 'Acceso a estadísticas generales' },
@@ -62,11 +65,22 @@ const AdminUsers: React.FC = () => {
   const [formData, setFormData] = useState({
     name: '',
     email: '',
+    whatsapp: '',
     password: '',
     role: 'admin',
     is_active: true,
     permissions: [] as string[]
   });
+  const [profilePhotoFile, setProfilePhotoFile] = useState<File | null>(null);
+  const [profilePhotoPreview, setProfilePhotoPreview] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!profilePhotoFile) return;
+
+    const previewUrl = URL.createObjectURL(profilePhotoFile);
+    setProfilePhotoPreview(previewUrl);
+    return () => URL.revokeObjectURL(previewUrl);
+  }, [profilePhotoFile]);
 
   const handleRoleChange = (role: string) => {
     let permissions: string[] = [];
@@ -97,21 +111,27 @@ const AdminUsers: React.FC = () => {
       setFormData({
         name: user.name,
         email: user.email,
+        whatsapp: user.whatsapp || '',
         password: '', // Password hidden for editing
         role: user.role,
         is_active: user.is_active,
         permissions: user.permissions || []
       });
+      setProfilePhotoFile(null);
+      setProfilePhotoPreview(user.profile_photo || null);
     } else {
       setSelectedUser(null);
       setFormData({
         name: '',
         email: '',
+        whatsapp: '',
         password: '',
         role: 'admin',
         is_active: true,
         permissions: []
       });
+      setProfilePhotoFile(null);
+      setProfilePhotoPreview(null);
     }
     setIsMenuOpen(true);
   };
@@ -119,13 +139,26 @@ const AdminUsers: React.FC = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
+      const payload = new FormData();
+      payload.append('name', formData.name);
+      payload.append('email', formData.email);
+      payload.append('whatsapp', formData.whatsapp);
+      payload.append('role', formData.role);
+      payload.append('is_active', formData.is_active ? '1' : '0');
+      payload.append('permissions', JSON.stringify(formData.permissions));
+      if (formData.password) payload.append('password', formData.password);
+      if (profilePhotoFile) payload.append('profile_photo', profilePhotoFile);
+
       if (selectedUser) {
-        const dataToUpdate = { ...formData };
-        if (!dataToUpdate.password) delete (dataToUpdate as any).password;
-        await updateUser.mutateAsync({ id: selectedUser.id, data: dataToUpdate });
+        payload.append('_method', 'PUT');
+        await updateUser.mutateAsync({ id: selectedUser.id, data: payload });
         addNotification('success', 'Usuario actualizado correctamente');
       } else {
-        await createUser.mutateAsync(formData);
+        if (!formData.password) {
+          addNotification('error', 'La contraseña es obligatoria para crear un usuario.');
+          return;
+        }
+        await createUser.mutateAsync(payload);
         addNotification('success', 'Usuario creado correctamente');
       }
       setIsMenuOpen(false);
@@ -205,12 +238,15 @@ const AdminUsers: React.FC = () => {
                   <tr key={user.id} className="hover:bg-slate-50 dark:hover:bg-white/5 transition-colors text-sm">
                     <td className="px-6 py-4">
                       <div className="flex items-center gap-3">
-                        <div className="w-9 h-9 rounded-xl bg-brand-primary/10 flex items-center justify-center text-brand-primary font-black uppercase text-xs">
-                          {user.name.charAt(0)}
+                        <div className="w-9 h-9 rounded-xl bg-brand-primary/10 flex items-center justify-center text-brand-primary font-black uppercase text-xs overflow-hidden">
+                          {user.profile_photo ? (
+                            <img src={getAssetUrl(user.profile_photo)} alt="" className="w-full h-full object-cover" />
+                          ) : user.name.charAt(0)}
                         </div>
                         <div>
                           <p className="font-bold text-slate-800 dark:text-white">{user.name}</p>
                           <p className="text-[10px] text-slate-400 font-medium">{user.email}</p>
+                          {user.whatsapp && <p className="text-[10px] text-emerald-600 dark:text-emerald-400">{user.whatsapp}</p>}
                         </div>
                       </div>
                     </td>
@@ -308,6 +344,19 @@ const AdminUsers: React.FC = () => {
                     />
                   </div>
                   <div className="space-y-2">
+                    <label className="text-[10px] font-black text-slate-500 uppercase tracking-[0.2em] ml-1">Número de WhatsApp</label>
+                    <div className="relative">
+                      <MessageCircle className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-emerald-500" />
+                      <input
+                        type="tel"
+                        value={formData.whatsapp}
+                        onChange={(e) => setFormData({...formData, whatsapp: e.target.value})}
+                        className="w-full bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-2xl pl-12 pr-5 py-4 text-sm font-bold outline-none dark:text-white focus:ring-2 focus:ring-brand-primary transition-all"
+                        placeholder="+1 809 555 1234"
+                      />
+                    </div>
+                  </div>
+                  <div className="space-y-2">
                     <label className="text-[10px] font-black text-slate-500 uppercase tracking-[0.2em] ml-1">Correo Electrónico</label>
                     <div className="relative">
                       <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
@@ -354,6 +403,39 @@ const AdminUsers: React.FC = () => {
                        </select>
                     </div>
                   </div>
+                </div>
+
+                <div className="flex items-center gap-4 rounded-2xl border border-slate-100 dark:border-white/5 bg-slate-50 dark:bg-white/[0.03] p-4">
+                  <div className="h-16 w-16 shrink-0 overflow-hidden rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/5 flex items-center justify-center text-brand-primary">
+                    {profilePhotoPreview ? (
+                      <img src={getAssetUrl(profilePhotoPreview)} alt="Foto de perfil" className="h-full w-full object-cover" />
+                    ) : (
+                      <UserIcon className="h-7 w-7" />
+                    )}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-500">Foto de perfil</p>
+                    <p className="mt-1 text-xs text-slate-400">JPG, PNG o WEBP (máximo 5 MB)</p>
+                  </div>
+                  <label className="flex cursor-pointer items-center gap-2 rounded-xl bg-brand-primary px-4 py-3 text-[10px] font-black uppercase tracking-wider text-white hover:brightness-110">
+                    <Camera className="h-4 w-4" />
+                    Elegir
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      className="sr-only"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0] || null;
+                        if (file && file.size > 5 * 1024 * 1024) {
+                          addNotification('error', 'La foto de perfil no puede superar los 5 MB.');
+                          e.target.value = '';
+                          return;
+                        }
+                        setProfilePhotoFile(file);
+                        if (!file) setProfilePhotoPreview(selectedUser?.profile_photo || null);
+                      }}
+                    />
+                  </label>
                 </div>
 
                 <div className="space-y-4 pt-4">

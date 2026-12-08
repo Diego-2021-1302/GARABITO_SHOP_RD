@@ -18,6 +18,7 @@ import {
   Building2,
   Copy,
   Check,
+  CheckCheck,
   MessageSquare,
   MessageCircle,
   Phone,
@@ -67,6 +68,10 @@ const UserOrderDetail: React.FC = () => {
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const chatScrollRef = useRef<HTMLDivElement>(null);
+  const driver = order?.shipment?.driver;
+  const driverWhatsApp = typeof driver?.whatsapp === 'string'
+    ? driver.whatsapp.replace(/\D/g, '')
+    : '';
 
   // Cargar mensajes cuando se abre el chat
   useEffect(() => {
@@ -187,6 +192,10 @@ const UserOrderDetail: React.FC = () => {
   const isProofSubmitted = order.status === 'comprobante_subido';
   const canCancel = ['pendiente_pago', 'comprobante_subido', 'preparando'].includes(order.status);
   const hasInvoice = !!order.invoice_pdf_path;
+  const issuingBankName = typeof order.issuing_bank === 'string' ? order.issuing_bank.trim().toLowerCase() : '';
+  const issuingBankLogo = settings?.general?.bankAccounts?.find(
+    (bank) => bank.bankName.trim().toLowerCase() === issuingBankName,
+  )?.bankLogo;
 
   return (
     <div className="space-y-8 pb-20">
@@ -267,15 +276,29 @@ const UserOrderDetail: React.FC = () => {
 
                 {/* Info Repartidor */}
                 <div className="flex items-center gap-4 w-full sm:w-auto">
-                  <div className="w-14 h-14 bg-brand-primary text-white rounded-[1.25rem] flex items-center justify-center shadow-2xl shadow-brand-primary/40 shrink-0">
-                    <Truck className="w-7 h-7 animate-pulse" />
+                  <div className="w-14 h-14 bg-brand-primary text-white rounded-[1.25rem] flex items-center justify-center shadow-2xl shadow-brand-primary/40 shrink-0 overflow-hidden">
+                    {driver?.profile_photo ? (
+                      <img
+                        src={getAssetUrl(driver.profile_photo)}
+                        alt={driver.name || 'Repartidor'}
+                        className="w-full h-full object-cover"
+                        onError={(event) => {
+                          event.currentTarget.src = '/placeholder.svg';
+                        }}
+                      />
+                    ) : (
+                      <Truck className="w-7 h-7 animate-pulse" />
+                    )}
                   </div>
                   <div className="flex-1">
                     <div className="flex items-center gap-2 mb-0.5">
                       <span className="flex h-2 w-2 rounded-full bg-emerald-500 animate-ping" />
                       <p className="text-[10px] font-black text-brand-primary uppercase tracking-[0.2em]">En Camino</p>
                     </div>
-                    <h4 className="text-sm md:text-base font-black text-slate-800 dark:text-dark-text uppercase tracking-tight">Tu repartidor está en ruta</h4>
+                    <h4 className="text-sm md:text-base font-black text-slate-800 dark:text-dark-text uppercase tracking-tight">
+                      {driver?.name || 'Repartidor por confirmar'}
+                    </h4>
+                    <p className="text-[10px] font-bold text-slate-500 dark:text-gray-400">Tu repartidor está en ruta</p>
                     {lastUpdateText && (
                       <p className="text-[9px] text-slate-400 font-bold uppercase tracking-widest mt-1">Actualizado {lastUpdateText}</p>
                     )}
@@ -295,13 +318,17 @@ const UserOrderDetail: React.FC = () => {
                   )}
 
                   {/* WhatsApp */}
-                  <button
-                    onClick={() => window.open(WhatsAppService.getSupportUrl(settings?.general?.supportPhone), '_blank')}
+                  <a
+                    href={driverWhatsApp ? `https://wa.me/${driverWhatsApp}` : WhatsAppService.getSupportUrl(settings?.general?.supportPhone)}
+                    target="_blank"
+                    rel="noopener noreferrer"
                     className="pointer-events-auto w-12 h-12 bg-emerald-500 text-white rounded-2xl flex items-center justify-center shadow-lg shadow-emerald-500/20 hover:scale-110 active:scale-95 transition-all group/wa relative"
                   >
                     <MessageCircle className="w-6 h-6" />
-                    <span className="absolute -top-10 scale-0 group-hover/wa:scale-100 transition-all bg-slate-900 text-white text-[8px] px-2 py-1 rounded-md font-bold uppercase whitespace-nowrap">WhatsApp</span>
-                  </button>
+                    <span className="absolute -top-10 scale-0 group-hover/wa:scale-100 transition-all bg-slate-900 text-white text-[8px] px-2 py-1 rounded-md font-bold uppercase whitespace-nowrap">
+                      {driverWhatsApp ? 'WhatsApp del repartidor' : 'WhatsApp'}
+                    </span>
+                  </a>
 
                   {/* Chat Interno */}
                   <button
@@ -395,7 +422,11 @@ const UserOrderDetail: React.FC = () => {
                    <div className="flex-1 text-center md:text-left">
                       <p className="text-sm font-black text-slate-800 dark:text-dark-text uppercase tracking-tight mb-2">Datos registrados correctamente</p>
                       <div className="flex flex-wrap gap-4 justify-center md:justify-start">
-                         <div className="text-[10px] font-bold uppercase text-slate-400">Banco: <span className="text-slate-600 dark:text-gray-300">{order.issuing_bank}</span></div>
+                         <div className="text-[10px] font-bold uppercase text-slate-400 flex items-center gap-1.5">
+                           Banco:
+                           {issuingBankLogo && <img src={getAssetUrl(issuingBankLogo)} alt="" className="w-5 h-5 object-contain" />}
+                           <span className="text-slate-600 dark:text-gray-300">{order.issuing_bank}</span>
+                         </div>
                          <div className="text-[10px] font-bold uppercase text-slate-400">Monto: <span className="text-brand-primary">RD$ {Number(order.amount_paid).toLocaleString()}</span></div>
                       </div>
                    </div>
@@ -430,8 +461,11 @@ const UserOrderDetail: React.FC = () => {
                 <div key={item.id} className="p-8 flex items-center gap-6 group hover:bg-slate-50 dark:hover:bg-white/[0.01] transition-colors">
                   <div className="w-24 h-24 rounded-3xl bg-slate-50 dark:bg-white/5 overflow-hidden shrink-0 border border-slate-100 dark:border-white/5 shadow-inner">
                     <img
-                      src={getAssetUrl(item.product?.images?.[0] || item.product?.image_url)}
+                      src={getAssetUrl(item.product)}
                       alt={item.product?.name}
+                      onError={(event) => {
+                        event.currentTarget.src = '/placeholder.svg';
+                      }}
                       className="w-full h-full object-cover transition-transform group-hover:scale-110"
                     />
                   </div>
@@ -571,7 +605,15 @@ const UserOrderDetail: React.FC = () => {
                 )}
                 {messages.map((msg) => (
                   <div key={msg.id} className={`flex ${msg.sender_type === 'user' ? 'justify-end' : 'justify-start'}`}>
-                    <div className={`max-w-[85%] p-5 rounded-[2rem] text-sm font-medium shadow-sm ${
+                    <div className={`max-w-[85%] ${
+                      msg.sender_type === 'user' ? 'text-right' : 'text-left'
+                    }`}>
+                      {msg.sender_type === 'admin' && (
+                        <p className="mb-1 px-2 text-[9px] font-black uppercase tracking-wider text-slate-400">
+                          {msg.admin?.role === 'staff' ? 'Personal' : 'Administrador'} · {msg.admin?.name || 'Equipo de soporte'}
+                        </p>
+                      )}
+                      <div className={`inline-block p-5 rounded-[2rem] text-sm font-medium shadow-sm ${
                       msg.sender_type === 'user'
                         ? 'bg-brand-primary text-white rounded-tr-none'
                         : 'bg-white dark:bg-white/10 text-slate-800 dark:text-gray-200 rounded-tl-none border border-slate-100 dark:border-white/5'
@@ -579,7 +621,15 @@ const UserOrderDetail: React.FC = () => {
                       <p className="leading-relaxed">{msg.content}</p>
                       <p className={`text-[9px] mt-2 font-bold uppercase tracking-widest opacity-50 ${msg.sender_type === 'user' ? 'text-right' : 'text-left'}`}>
                         {new Date(msg.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                        {msg.sender_type === 'user' && (
+                          <span className="ml-1 inline-flex align-middle">
+                            {msg.is_read
+                              ? <CheckCheck className="h-3 w-3 text-sky-400" aria-label="Visto por el equipo" />
+                              : <Check className="h-3 w-3" aria-label="Entregado" />}
+                          </span>
+                        )}
                       </p>
+                      </div>
                     </div>
                   </div>
                 ))}

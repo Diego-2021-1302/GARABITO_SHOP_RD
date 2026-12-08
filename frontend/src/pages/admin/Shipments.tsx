@@ -15,6 +15,8 @@ import { useShipments, useShipmentStats, useUpdateShipment, useActiveShipments }
 import { useNotificationStore } from '../../store/useNotificationStore';
 import { useAuthStore } from '../../store/useAuthStore';
 import DriverTracking from '../../components/common/DriverTracking';
+import ShipmentProductsPreview from '../../components/common/ShipmentProductsPreview';
+import { getAssetUrl } from '../../utils/asset';
 import { Package } from 'lucide-react';
 
 const AdminShipments: React.FC = () => {
@@ -82,6 +84,7 @@ const AdminShipments: React.FC = () => {
                       </div>
                     </div>
                   </div>
+                  <ShipmentProductsPreview items={shipment.order?.items} className="px-4" />
                   <DriverTracking shipmentId={shipment.id} orderNumber={shipment.order?.order_number} />
                 </div>
               ))}
@@ -147,7 +150,21 @@ const AdminShipments: React.FC = () => {
                       <p className="font-bold text-brand-primary">{shp.tracking_number || 'Sin Guía'}</p>
                       <p className="text-[10px] text-slate-400 font-mono">#{shp.order?.order_number}</p>
                     </td>
-                    <td className="px-6 py-4 text-slate-700 dark:text-gray-300 font-medium">{shp.carrier || 'N/A'}</td>
+                    <td className="px-6 py-4">
+                      <div className="flex items-center gap-3">
+                        <div className="h-9 w-9 shrink-0 overflow-hidden rounded-xl bg-brand-primary/10 text-brand-primary flex items-center justify-center">
+                          {shp.driver?.profile_photo ? (
+                            <img src={getAssetUrl(shp.driver.profile_photo)} alt="" className="h-full w-full object-cover" />
+                          ) : (
+                            <Truck className="h-4 w-4" />
+                          )}
+                        </div>
+                        <div className="min-w-0">
+                          <p className="truncate font-medium text-slate-700 dark:text-gray-300">{shp.driver?.name || 'No asignado'}</p>
+                          <p className="truncate text-[10px] text-slate-400">{shp.driver?.whatsapp || shp.carrier || 'Sin WhatsApp'}</p>
+                        </div>
+                      </div>
+                    </td>
                     <td className="px-6 py-4 text-slate-700 dark:text-gray-300 font-medium">{shp.order?.user?.name}</td>
                     <td className="px-6 py-4">
                       <select 

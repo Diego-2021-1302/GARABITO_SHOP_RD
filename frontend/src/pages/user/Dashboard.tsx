@@ -7,6 +7,7 @@ import { useWishlistStore } from '../../store/useWishlistStore';
 import { useUserOrders, useUserStats } from '../../hooks/useUserAccount';
 import { useActiveShipments } from '../../hooks/useShipments';
 import DriverTracking from '../../components/common/DriverTracking';
+import ShipmentProductsPreview from '../../components/common/ShipmentProductsPreview';
 
 const statusLabels: Record<string, string> = {
   'pendiente_pago': 'Pendiente de Pago',
@@ -91,6 +92,7 @@ const UserDashboard: React.FC = () => {
                     </div>
                     <Link to={`/cuenta/pedidos/${shipment.order_id}`} className="text-[10px] font-black text-brand-primary uppercase hover:underline">Ver Pedido</Link>
                  </div>
+                 <ShipmentProductsPreview items={shipment.order?.items} className="px-4" />
                  <DriverTracking shipmentId={shipment.id} orderNumber={shipment.order?.order_number} />
               </div>
             ))}

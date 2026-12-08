@@ -139,7 +139,7 @@ const CategoryProducts: React.FC = () => {
                     <td className="px-8 py-6">
                       <div className="flex items-center gap-4">
                         <div className="w-12 h-12 rounded-xl bg-slate-100 dark:bg-white/5 overflow-hidden border border-slate-200 dark:border-white/10 shrink-0">
-                          <img src={getAssetUrl(product.images?.[0])} alt="" className="w-full h-full object-cover" />
+                          <img src={getAssetUrl(product)} alt="" className="w-full h-full object-cover" />
                         </div>
                         <div>
                           <p className="font-black text-slate-800 dark:text-white line-clamp-1 leading-tight">{product.name}</p>

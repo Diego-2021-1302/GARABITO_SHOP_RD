@@ -4,6 +4,7 @@ import {
   User,
   MessageSquare,
   Clock,
+  Check,
   CheckCheck,
   Loader2,
   Headphones,
@@ -131,7 +132,9 @@ const UserMessaging: React.FC = () => {
                     {!isMe && (
                       <div className="flex items-center gap-2 mb-1.5 ml-1">
                         <div className="w-5 h-5 rounded-md bg-brand-primary flex items-center justify-center text-[8px] font-black text-white">G</div>
-                        <span className="text-[9px] font-black text-slate-500 uppercase tracking-widest">Admin</span>
+                        <span className="text-[9px] font-black text-slate-500 uppercase tracking-widest">
+                          {msg.admin?.role === 'staff' ? 'Personal' : 'Administrador'} · {msg.admin?.name || 'Equipo de soporte'}
+                        </span>
                       </div>
                     )}
                     <div className={`inline-block p-4 rounded-3xl text-sm font-medium shadow-sm transition-all ${
@@ -145,7 +148,9 @@ const UserMessaging: React.FC = () => {
                       <span className="text-[9px] font-bold text-slate-400 dark:text-slate-500 uppercase">
                         {new Date(msg.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                       </span>
-                      {isMe && <CheckCheck className="w-3 h-3 text-brand-primary" />}
+                      {isMe && (msg.is_read
+                        ? <CheckCheck className="w-3.5 h-3.5 text-sky-400" aria-label="Visto por el equipo" />
+                        : <Check className="w-3.5 h-3.5 text-white/70" aria-label="Entregado" />)}
                     </div>
                   </div>
                 </motion.div>

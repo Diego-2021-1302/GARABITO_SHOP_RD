@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { Navigation, Play, Square, Loader2, MapPin, AlertTriangle } from 'lucide-react';
-import { useUpdateShipmentLocation } from '../../hooks/useShipments';
+import axios from 'axios';
+import { useStartShipmentTracking, useUpdateShipmentLocation } from '../../hooks/useShipments';
 import { useNotificationStore } from '../../store/useNotificationStore';
 
 interface DriverTrackingProps {
@@ -11,9 +12,11 @@ interface DriverTrackingProps {
 
 const DriverTracking: React.FC<DriverTrackingProps> = ({ shipmentId, orderNumber }) => {
   const [isTracking, setIsTracking] = useState(false);
+  const [isStarting, setIsStarting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const watchId = useRef<number | null>(null);
   const updateLocation = useUpdateShipmentLocation();
+  const startShipmentTracking = useStartShipmentTracking();
   const addNotification = useNotificationStore(state => state.addNotification);
 
   const startTracking = () => {
@@ -27,34 +30,43 @@ const DriverTracking: React.FC<DriverTrackingProps> = ({ shipmentId, orderNumber
       return;
     }
 
-    setIsTracking(true);
+    setIsStarting(true);
     setError(null);
 
-    watchId.current = navigator.geolocation.watchPosition(
-      (position) => {
+    navigator.geolocation.getCurrentPosition(
+      async (position) => {
         const { latitude, longitude } = position.coords;
-        updateLocation.mutate({ id: shipmentId, lat: latitude, lng: longitude });
-      },
-      (err) => {
-        console.error('Error obteniendo ubicación:', err);
-        let msg = 'Error desconocido al obtener ubicación.';
-
-        switch(err.code) {
-          case err.PERMISSION_DENIED:
-            msg = 'Permiso denegado. Por favor, habilita el acceso a la ubicación en los ajustes de tu navegador.';
-            break;
-          case err.POSITION_UNAVAILABLE:
-            msg = 'Ubicación no disponible. Asegúrate de tener el GPS activo y estar en un lugar con señal.';
-            break;
-          case err.TIMEOUT:
-            msg = 'Tiempo de espera agotado. Intentando reconectar...';
-            // Intentar de nuevo automáticamente si es timeout
-            setTimeout(startTracking, 3000);
-            return;
+        try {
+          await startShipmentTracking.mutateAsync({ id: shipmentId, lat: latitude, lng: longitude });
+          setIsTracking(true);
+          watchId.current = navigator.geolocation.watchPosition(
+            (nextPosition) => {
+              updateLocation.mutate({
+                id: shipmentId,
+                lat: nextPosition.coords.latitude,
+                lng: nextPosition.coords.longitude,
+              });
+            },
+            handleLocationError,
+            {
+              enableHighAccuracy: true,
+              timeout: 10000,
+              maximumAge: 0,
+            },
+          );
+          addNotification('success', `Seguimiento iniciado para pedido #${orderNumber}`);
+        } catch (trackingError: unknown) {
+          const message = axios.isAxiosError<{ message?: string }>(trackingError)
+            ? trackingError.response?.data?.message
+            : undefined;
+          setError(message || 'No se pudo asignar el envío a tu usuario.');
+        } finally {
+          setIsStarting(false);
         }
-
-        setError(msg);
-        stopTracking();
+      },
+      (locationError) => {
+        setError(getLocationErrorMessage(locationError));
+        setIsStarting(false);
       },
       {
         enableHighAccuracy: true,
@@ -62,8 +74,11 @@ const DriverTracking: React.FC<DriverTrackingProps> = ({ shipmentId, orderNumber
         maximumAge: 0
       }
     );
+  };
 
-    addNotification('info', `Seguimiento iniciado para pedido #${orderNumber}`);
+  const handleLocationError = (locationError: GeolocationPositionError) => {
+    setError(getLocationErrorMessage(locationError));
+    stopTracking();
   };
 
   const stopTracking = () => {
@@ -106,10 +121,11 @@ const DriverTracking: React.FC<DriverTrackingProps> = ({ shipmentId, orderNumber
         ) : (
           <button
             onClick={startTracking}
-            className="flex items-center gap-2 px-6 py-3 bg-brand-primary text-white rounded-2xl text-xs font-black uppercase tracking-widest hover:scale-105 active:scale-95 transition-all shadow-xl shadow-brand-primary/20"
+            disabled={isStarting}
+            className="flex items-center gap-2 px-6 py-3 bg-brand-primary text-white rounded-2xl text-xs font-black uppercase tracking-widest hover:scale-105 active:scale-95 transition-all shadow-xl shadow-brand-primary/20 disabled:opacity-60"
           >
-            <Play className="w-4 h-4 fill-current" />
-            Iniciar GPS
+            {isStarting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Play className="w-4 h-4 fill-current" />}
+            {isStarting ? 'Iniciando...' : 'Iniciar GPS'}
           </button>
         )}
       </div>
@@ -129,6 +145,19 @@ const DriverTracking: React.FC<DriverTrackingProps> = ({ shipmentId, orderNumber
       )}
     </div>
   );
+};
+
+const getLocationErrorMessage = (error: GeolocationPositionError): string => {
+  switch (error.code) {
+    case error.PERMISSION_DENIED:
+      return 'Permiso denegado. Habilita el acceso a la ubicación en los ajustes del navegador.';
+    case error.POSITION_UNAVAILABLE:
+      return 'Ubicación no disponible. Verifica que el GPS esté activo y tengas señal.';
+    case error.TIMEOUT:
+      return 'Se agotó el tiempo para obtener la ubicación. Inténtalo nuevamente.';
+    default:
+      return 'No se pudo obtener la ubicación del dispositivo.';
+  }
 };
 
 export default DriverTracking;

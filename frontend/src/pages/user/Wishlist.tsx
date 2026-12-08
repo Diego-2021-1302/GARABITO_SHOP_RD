@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom';
 import { useWishlistStore } from '../../store/useWishlistStore';
 import { useCartStore } from '../../store/useCartStore';
 import { useNotificationStore } from '../../store/useNotificationStore';
+import { getAssetUrl } from '../../utils/asset';
 
 const UserWishlist: React.FC = () => {
   const { items, removeItem } = useWishlistStore();
@@ -56,7 +57,7 @@ const UserWishlist: React.FC = () => {
               className="card-premium flex gap-4 p-4 group"
             >
               <div className="w-24 h-24 shrink-0 rounded-xl overflow-hidden bg-gray-100 dark:bg-gray-900">
-                <img src={product.images[0]} alt={product.name} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" />
+                <img src={getAssetUrl(product)} alt={product.name} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" />
               </div>
               
               <div className="flex-1 min-w-0">

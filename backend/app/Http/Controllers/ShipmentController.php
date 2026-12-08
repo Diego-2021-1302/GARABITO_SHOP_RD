@@ -13,7 +13,7 @@ class ShipmentController extends Controller
 {
     public function index(Request $request)
     {
-        $query = Shipment::with(['order.user', 'driver'])->latest();
+        $query = Shipment::with(['order.user', 'order.items.product.images', 'driver'])->latest();
 
         if ($request->has('search')) {
             $search = $request->search;
@@ -54,7 +54,7 @@ class ShipmentController extends Controller
             \App\Models\User::ROLE_STAFF
         ])
             ->where('is_active', true)
-            ->select('id', 'name', 'phone')
+            ->select('id', 'name', 'phone', 'whatsapp', 'profile_photo')
             ->get();
 
         return response()->json($drivers);
@@ -133,18 +133,63 @@ class ShipmentController extends Controller
     public function activeShipments(Request $request)
     {
         $query = Shipment::query()
-            ->whereIn('status', [Shipment::STATUS_IN_TRANSIT, Shipment::STATUS_OUT_FOR_DELIVERY, Shipment::STATUS_PENDING]);
+            ->whereIn('status', [Shipment::STATUS_IN_TRANSIT, Shipment::STATUS_OUT_FOR_DELIVERY]);
 
         // Si no es admin, solo sus propios envíos
         if (!$request->user()->isAdmin()) {
             $query->where('driver_id', $request->user()->id);
         }
 
-        $shipments = $query->with(['order.shippingAddress', 'order.user'])
+        $shipments = $query->with([
+            'driver',
+            'order.shippingAddress',
+            'order.user',
+            'order.items.product.images',
+            'order.items.product.primaryImage',
+        ])
             ->latest()
             ->get();
 
         return response()->json($shipments);
+    }
+
+    public function startTracking(Request $request, int|string $id)
+    {
+        $user = $request->user();
+        if (!in_array($user->role, [\App\Models\User::ROLE_DRIVER, \App\Models\User::ROLE_ADMIN, \App\Models\User::ROLE_STAFF], true)) {
+            return response()->json(['message' => 'No autorizado para iniciar el seguimiento'], 403);
+        }
+
+        $validated = $request->validate([
+            'lat' => 'required|numeric|between:-90,90',
+            'lng' => 'required|numeric|between:-180,180',
+        ]);
+
+        $shipment = DB::transaction(function () use ($id, $user, $validated) {
+            $shipment = Shipment::query()->lockForUpdate()->findOrFail($id);
+
+            if (!in_array($shipment->status, [Shipment::STATUS_IN_TRANSIT, Shipment::STATUS_OUT_FOR_DELIVERY], true)) {
+                abort(422, 'El envío debe estar en camino para iniciar el GPS.');
+            }
+
+            if (!$user->isAdmin() && $shipment->driver_id && $shipment->driver_id !== $user->id) {
+                abort(409, 'Este envío ya está asignado a otro repartidor.');
+            }
+
+            $shipment->update([
+                'driver_id' => $user->id,
+                'current_lat' => $validated['lat'],
+                'current_lng' => $validated['lng'],
+                'last_location_update' => now(),
+            ]);
+
+            return $shipment->load('driver');
+        });
+
+        return response()->json([
+            'message' => 'Seguimiento iniciado.',
+            'shipment' => $shipment,
+        ]);
     }
 
     /**
@@ -160,7 +205,7 @@ class ShipmentController extends Controller
         $shipment = Shipment::findOrFail($id);
 
         // Permitir si es el driver asignado O si es un Administrador
-        if ($shipment->driver_id !== Auth::id() && Auth::user()->role !== \App\Models\User::ROLE_ADMIN) {
+        if ($shipment->driver_id !== Auth::id() && !Auth::user()->isAdmin()) {
             return response()->json(['message' => 'No autorizado para actualizar ubicación'], 403);
         }
 

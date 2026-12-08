@@ -68,6 +68,7 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
     // --- MESSAGING ROUTES (CLIENT) ---
     Route::get('/messages', [MessageController::class, 'getUserMessages']);
     Route::post('/messages', [MessageController::class, 'sendMessageAsUser']);
+    Route::get('/messages/unread-count', [MessageController::class, 'unreadCount']);
 
     Route::get('/cart', [CartController::class, 'getCart']);
     Route::post('/cart/add', [CartController::class, 'addItem']);
@@ -108,14 +109,10 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
 
     // --- TRACKING (DRIVER) ---
     Route::get('/shipments/active', [ShipmentController::class, 'activeShipments']);
+    Route::post('/shipments/{id}/start-tracking', [ShipmentController::class, 'startTracking']);
     Route::patch('/shipments/{id}/location', [ShipmentController::class, 'updateLocation']);
 
     Route::middleware('can:admin-access')->group(function () {
-        // --- MESSAGING ROUTES (ADMIN) ---
-        Route::get('/admin/messages/conversations', [MessageController::class, 'getAdminConversations']);
-        Route::get('/admin/messages/user/{userId}', [MessageController::class, 'getAdminMessagesWithUser']);
-        Route::post('/admin/messages/user/{userId}', [MessageController::class, 'sendMessageAsAdmin']);
-
         Route::post('/admin/settings', [SettingsController::class, 'update']);
 
         Route::post('/admin/products', [ProductController::class, 'store']);
@@ -199,5 +196,13 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
             Route::get('/recent-orders', [DashboardController::class, 'recentOrders']);
             Route::get('/payment-methods', [DashboardController::class, 'paymentMethodBreakdown']);
         });
+    });
+
+    Route::middleware('can:messaging')->prefix('admin/messages')->group(function () {
+        Route::get('/unread-count', [MessageController::class, 'unreadCount']);
+        Route::get('/conversations', [MessageController::class, 'getAdminConversations']);
+        Route::get('/customers', [MessageController::class, 'searchCustomers']);
+        Route::get('/user/{userId}', [MessageController::class, 'getAdminMessagesWithUser']);
+        Route::post('/user/{userId}', [MessageController::class, 'sendMessageAsAdmin']);
     });
 });

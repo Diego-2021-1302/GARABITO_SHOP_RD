@@ -1,7 +1,6 @@
 $root = $PSScriptRoot
 $backendPort = 8050
 $frontendPort = 5178
-$tunnelLog = Join-Path $root 'backend_tunnel.log'
 $frontendUrl = $env:GARABITO_FRONTEND_URL
 if ([string]::IsNullOrWhiteSpace($frontendUrl)) {
     $backendEnv = Join-Path $root 'backend\.env'
@@ -33,7 +32,10 @@ foreach ($port in $ports) {
 
 Get-CimInstance Win32_Process -Filter "name='cloudflared.exe'" -ErrorAction SilentlyContinue |
     Where-Object { $_.CommandLine -match "localhost:$backendPort" } |
-    ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+    ForEach-Object {
+        Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue
+        $null = Wait-Process -Id $_.ProcessId -Timeout 10 -ErrorAction SilentlyContinue
+    }
 
 Write-Host 'Iniciando backend Laravel...' -ForegroundColor Yellow
 Start-Process 'cmd.exe' -ArgumentList "/k TITLE Garabito API & cd /d `"$root\backend`" & php artisan serve --host=0.0.0.0 --port=$backendPort" -WorkingDirectory "$root\backend"
@@ -53,20 +55,24 @@ if (-not $cloudflared) {
 
 function Start-GarabitoTunnel {
     while ($true) {
-        if (Test-Path $tunnelLog) { Remove-Item $tunnelLog -Force }
-        $tunnelProcess = Start-Process 'cloudflared' -ArgumentList "tunnel --url http://localhost:$backendPort" -PassThru -NoNewWindow -RedirectStandardError $tunnelLog
+        $tunnelLog = Join-Path $root ("backend_tunnel_{0}.log" -f [guid]::NewGuid().ToString('N'))
+        $tunnelProcess = Start-Process 'cloudflared' -ArgumentList "tunnel --protocol http2 --url http://localhost:$backendPort" -PassThru -NoNewWindow -RedirectStandardError $tunnelLog
         $url = $null
+        $connected = $false
         $rateLimited = $false
 
-        for ($i = 0; $i -lt 45 -and -not $url; $i++) {
+        for ($i = 0; $i -lt 60 -and (-not $url -or -not $connected); $i++) {
             if ($tunnelProcess.HasExited) { break }
             if (Test-Path $tunnelLog) {
                 $log = Get-Content $tunnelLog -Raw -ErrorAction SilentlyContinue
                 if ($log -match '(https://[a-zA-Z0-9-]+\.trycloudflare\.com)') {
                     $url = $matches[1]
                 }
+                if ($log -match 'Registered tunnel connection') {
+                    $connected = $true
+                }
                 if ($log -match '429 Too Many Requests|status 429') {
-                    Write-Host 'Cloudflare devuelve 429. Esperando 60 segundos...' -ForegroundColor Yellow
+                    Write-Host 'Cloudflare devuelve 429. Esperando 120 segundos...' -ForegroundColor Yellow
                     $rateLimited = $true
                     break
                 }
@@ -74,15 +80,24 @@ function Start-GarabitoTunnel {
             Start-Sleep -Seconds 1
         }
 
-        if ($url) {
-            return [pscustomobject]@{ Process = $tunnelProcess; Url = $url }
+        if ($url -and $connected) {
+            return [pscustomobject]@{ Process = $tunnelProcess; Url = $url; LogPath = $tunnelLog }
         }
 
         if (-not $tunnelProcess.HasExited) {
             Stop-Process -Id $tunnelProcess.Id -Force -ErrorAction SilentlyContinue
+            $null = Wait-Process -Id $tunnelProcess.Id -Timeout 10 -ErrorAction SilentlyContinue
+        }
+        try {
+            Remove-Item -LiteralPath $tunnelLog -Force -ErrorAction Stop
+        } catch {
+            Write-Host "No se pudo limpiar el log del intento; se conservara en $tunnelLog" -ForegroundColor DarkGray
         }
         if ($rateLimited) {
-            Start-Sleep -Seconds 60
+            Start-Sleep -Seconds 120
+        } elseif ($url -and -not $connected) {
+            Write-Host 'Cloudflared no registro una conexion activa; esperando antes de solicitar otro tunel.' -ForegroundColor Yellow
+            Start-Sleep -Seconds 120
         } else {
             Start-Sleep -Seconds 5
         }
@@ -104,6 +119,7 @@ function Publish-GarabitoTunnelUrl([string]$url) {
 $tunnel = Start-GarabitoTunnel
 $process = $tunnel.Process
 $backendUrl = $tunnel.Url
+$tunnelLog = $tunnel.LogPath
 Write-Host "API publica: $backendUrl" -ForegroundColor Green
 Publish-GarabitoTunnelUrl $backendUrl
 
@@ -120,38 +136,20 @@ Write-Host " API local: http://localhost:$backendPort" -ForegroundColor Magenta
 Write-Host " API Cloudflare: $backendUrl" -ForegroundColor Magenta
 Write-Host '===============================================' -ForegroundColor Green
 
-$lastTunnelCheck = Get-Date
-$failedTunnelChecks = 0
 while ($true) {
     Start-Sleep -Seconds 10
-    $restartTunnel = $process.HasExited
-
-    if (-not $restartTunnel -and ((Get-Date) - $lastTunnelCheck).TotalSeconds -ge 30) {
-        $lastTunnelCheck = Get-Date
-        try {
-            $null = Invoke-WebRequest -Uri "$backendUrl/api/config-url" -Method Get -TimeoutSec 8 -UseBasicParsing -ErrorAction Stop
-            $failedTunnelChecks = 0
-        } catch {
-            $failedTunnelChecks++
-            Write-Host "Comprobacion del tunel fallida ($failedTunnelChecks/3)." -ForegroundColor Yellow
-            if ($failedTunnelChecks -ge 3) {
-                $restartTunnel = $true
-            }
-        }
-    }
-
-    if ($restartTunnel) {
+    if ($process.HasExited) {
         Write-Host 'El tunel dejo de responder; generando y publicando una URL nueva...' -ForegroundColor Yellow
-        if (-not $process.HasExited) {
-            Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue
+        $null = Wait-Process -Id $process.Id -Timeout 10 -ErrorAction SilentlyContinue
+        try { Remove-Item -LiteralPath $tunnelLog -Force -ErrorAction Stop } catch {
+            Write-Host "No se pudo limpiar el log del tunel anterior; se conservara en $tunnelLog" -ForegroundColor DarkGray
         }
 
         $tunnel = Start-GarabitoTunnel
         $process = $tunnel.Process
         $backendUrl = $tunnel.Url
+        $tunnelLog = $tunnel.LogPath
         Write-Host "Nueva API publica: $backendUrl" -ForegroundColor Green
         Publish-GarabitoTunnelUrl $backendUrl
-        $failedTunnelChecks = 0
-        $lastTunnelCheck = Get-Date
     }
 }

@@ -23,6 +23,22 @@ export const useUpdateShipmentLocation = () => {
   });
 };
 
+export const useStartShipmentTracking = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, lat, lng }: { id: string | number; lat: number; lng: number }) => {
+      const { data } = await api.post(`/shipments/${id}/start-tracking`, { lat, lng });
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['driver', 'shipments', 'active'] });
+      queryClient.invalidateQueries({ queryKey: ['admin', 'shipments'] });
+      queryClient.invalidateQueries({ queryKey: ['admin', 'orders'] });
+      queryClient.invalidateQueries({ queryKey: ['user', 'orders'] });
+    },
+  });
+};
+
 /**
  * HOOKS PARA ADMINISTRADOR
  */

@@ -6,6 +6,7 @@ import { useCompareStore } from '../store/useCompareStore';
 import { useCartStore } from '../store/useCartStore';
 import { useNotificationStore } from '../store/useNotificationStore';
 import SEO from '../components/common/SEO';
+import { getAssetUrl } from '../utils/asset';
 
 const Compare: React.FC = () => {
   const { items, removeItem, clearCompare } = useCompareStore();
@@ -88,7 +89,7 @@ const Compare: React.FC = () => {
                           <X className="w-3 h-3" />
                         </button>
                         <div className="aspect-square rounded-2xl overflow-hidden bg-gray-100 dark:bg-gray-900 mb-4">
-                          <img src={product.images[0]} alt={product.name} className="w-full h-full object-cover" />
+                          <img src={getAssetUrl(product)} alt={product.name} className="w-full h-full object-cover" />
                         </div>
                         <h3 className="font-bold text-sm line-clamp-2 h-10 mb-2">{product.name}</h3>
                         <p className="text-lg font-extrabold text-brand-primary">RD$ {product.price.toLocaleString()}</p>

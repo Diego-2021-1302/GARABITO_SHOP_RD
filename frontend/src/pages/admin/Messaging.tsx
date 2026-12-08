@@ -5,6 +5,7 @@ import {
   User, 
   MessageSquare, 
   Clock, 
+  Check,
   CheckCheck, 
   Loader2, 
   MoreVertical,
@@ -12,7 +13,7 @@ import {
   Bot
 } from 'lucide-react';
 import MessageService from '../../api/MessageService';
-import type { Message, Conversation } from '../../api/MessageService';
+import type { Message, Conversation, CustomerSearchResult } from '../../api/MessageService';
 import { useNotificationStore } from '../../store/useNotificationStore';
 import { motion, AnimatePresence } from 'framer-motion';
 
@@ -25,6 +26,8 @@ const AdminMessaging: React.FC = () => {
   const [isLoadingMessages, setIsLoadingMessages] = useState(false);
   const [isSending, setIsSending] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
+  const [customerMatches, setCustomerMatches] = useState<CustomerSearchResult[]>([]);
+  const [isSearchingCustomers, setIsSearchingCustomers] = useState(false);
   
   const addNotification = useNotificationStore(state => state.addNotification);
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -34,6 +37,34 @@ const AdminMessaging: React.FC = () => {
     const interval = setInterval(fetchConversations, 10000);
     return () => clearInterval(interval);
   }, []);
+
+  useEffect(() => {
+    const search = searchTerm.trim();
+    if (search.length < 2) {
+      setCustomerMatches([]);
+      setIsSearchingCustomers(false);
+      return;
+    }
+
+    let active = true;
+    setIsSearchingCustomers(true);
+    const timeout = setTimeout(async () => {
+      try {
+        const response = await MessageService.searchCustomers(search);
+        if (active) setCustomerMatches(response.data);
+      } catch (error) {
+        console.error('Error buscando clientes para mensajería', error);
+        if (active) setCustomerMatches([]);
+      } finally {
+        if (active) setIsSearchingCustomers(false);
+      }
+    }, 250);
+
+    return () => {
+      active = false;
+      clearTimeout(timeout);
+    };
+  }, [searchTerm]);
 
   useEffect(() => {
     if (selectedConversation) {
@@ -88,6 +119,19 @@ const AdminMessaging: React.FC = () => {
     }
   };
 
+  const openCustomerConversation = (customer: CustomerSearchResult) => {
+    const conversation = conversations.find((item) => item.user_id === customer.id) || {
+      user_id: customer.id,
+      user_name: customer.name,
+      user_email: customer.email,
+      last_message: '',
+      last_message_time: new Date().toISOString(),
+      unread_count: 0,
+    };
+    setSelectedConversation(conversation);
+    setMessages([]);
+  };
+
   const filteredConversations = conversations.filter(conv => 
     conv.user_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
     conv.user_email.toLowerCase().includes(searchTerm.toLowerCase())
@@ -113,6 +157,37 @@ const AdminMessaging: React.FC = () => {
         </div>
 
         <div className="flex-1 overflow-y-auto custom-scrollbar">
+          {searchTerm.trim().length >= 2 && (
+            <section className="border-b border-slate-100 dark:border-white/5">
+              <p className="px-6 pt-4 text-[9px] font-black uppercase tracking-[0.2em] text-slate-400">
+                Clientes registrados
+              </p>
+              {isSearchingCustomers ? (
+                <div className="flex items-center gap-2 px-6 py-4 text-xs font-medium text-slate-400">
+                  <Loader2 className="h-4 w-4 animate-spin" /> Buscando...
+                </div>
+              ) : customerMatches.length > 0 ? (
+                customerMatches.map((customer) => (
+                  <button
+                    key={customer.id}
+                    onClick={() => openCustomerConversation(customer)}
+                    className="flex w-full items-center gap-4 px-6 py-4 text-left transition-colors hover:bg-brand-primary/5"
+                  >
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-primary/10 text-brand-primary">
+                      <User className="h-5 w-5" />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-bold text-slate-800 dark:text-white">{customer.name}</p>
+                      <p className="truncate text-xs text-slate-400">{customer.email}</p>
+                    </div>
+                  </button>
+                ))
+              ) : (
+                <p className="px-6 py-4 text-xs text-slate-400">No se encontraron clientes.</p>
+              )}
+            </section>
+          )}
+
           {isLoadingConversations ? (
             <div className="flex items-center justify-center h-40">
               <Loader2 className="w-6 h-6 animate-spin text-brand-primary" />
@@ -120,7 +195,9 @@ const AdminMessaging: React.FC = () => {
           ) : filteredConversations.length === 0 ? (
             <div className="p-10 text-center space-y-2">
               <MessageSquare className="w-10 h-10 text-slate-200 dark:text-white/10 mx-auto" />
-              <p className="text-sm font-bold text-slate-400 dark:text-gray-500 uppercase tracking-widest">No hay chats activos</p>
+              <p className="text-sm font-bold text-slate-400 dark:text-gray-500 uppercase tracking-widest">
+                {searchTerm.trim().length >= 2 ? 'Sin conversaciones previas' : 'No hay chats activos'}
+              </p>
             </div>
           ) : (
             filteredConversations.map((conv) => (
@@ -170,9 +247,8 @@ const AdminMessaging: React.FC = () => {
                 </div>
                 <div>
                   <h3 className="font-black text-slate-800 dark:text-white uppercase tracking-tight">{selectedConversation.user_name}</h3>
-                  <p className="text-[10px] text-brand-primary font-black uppercase tracking-widest flex items-center gap-2">
-                    <span className="w-1.5 h-1.5 bg-brand-primary rounded-full animate-pulse" />
-                    Cliente Registrado
+                    <p className="text-[10px] text-brand-primary font-bold tracking-wide">
+                      Cliente · {selectedConversation.user_email}
                   </p>
                 </div>
               </div>
@@ -192,6 +268,9 @@ const AdminMessaging: React.FC = () => {
 
               {messages.map((msg, idx) => {
                 const isSystem = msg.sender_type === 'admin';
+                const senderName = isSystem
+                  ? `${msg.admin?.role === 'staff' ? 'Personal' : 'Administrador'} · ${msg.admin?.name || 'Equipo de soporte'}`
+                  : `Cliente · ${msg.user?.name || selectedConversation.user_name}`;
                 return (
                   <motion.div 
                     initial={{ opacity: 0, y: 10, scale: 0.95 }}
@@ -200,6 +279,9 @@ const AdminMessaging: React.FC = () => {
                     className={`flex ${isSystem ? 'justify-end' : 'justify-start'}`}
                   >
                     <div className={`max-w-[70%] group ${isSystem ? 'text-right' : 'text-left'}`}>
+                      <p className={`mb-1 px-2 text-[9px] font-black uppercase tracking-wider text-slate-400 ${isSystem ? 'text-right' : 'text-left'}`}>
+                        {senderName}
+                      </p>
                       <div className={`inline-block p-4 rounded-3xl text-sm font-medium shadow-sm transition-all ${
                         isSystem 
                           ? 'bg-brand-primary text-white rounded-tr-none' 
@@ -211,7 +293,9 @@ const AdminMessaging: React.FC = () => {
                         <span className="text-[9px] font-bold text-slate-400 dark:text-slate-500 uppercase">
                           {new Date(msg.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                         </span>
-                        {isSystem && <CheckCheck className="w-3 h-3 text-brand-primary" />}
+                        {isSystem && (msg.is_read
+                          ? <CheckCheck className="w-3.5 h-3.5 text-sky-500" aria-label="Visto por el cliente" />
+                          : <Check className="w-3.5 h-3.5 text-slate-400" aria-label="Entregado" />)}
                       </div>
                     </div>
                   </motion.div>

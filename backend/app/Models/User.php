@@ -23,6 +23,8 @@ class User extends Authenticatable implements MustVerifyEmail
         'email',
         'password',
         'phone',
+        'whatsapp',
+        'profile_photo',
         'role',
         'permissions',
         'is_active',
